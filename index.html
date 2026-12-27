@@ -1914,10 +1914,10 @@
             <div class="div-bar-list" id="cap-bars"></div>
           </div>
 
-          <h4 style="margin:6px 0 8px;font-size:13.5px;">Hasil per Jenis Aset (berdasarkan harga beli)</h4>
+          <h4 style="margin:6px 0 8px;font-size:13.5px;" id="cap-class-title">Hasil per Jenis Aset (berdasarkan harga beli)</h4>
           <div class="table-wrap" style="margin-bottom:14px;">
             <table>
-              <thead><tr><th>Jenis Aset</th><th class="num">Modal (Harga Beli)</th><th class="num">Nilai Saat Ini</th><th class="num">Hasil Nilai</th><th class="num">%</th><th class="num">Dividen / Kupon Cair</th><th class="num">Total Hasil</th><th class="num">%</th></tr></thead>
+              <thead><tr><th>Jenis Aset</th><th class="num" id="cap-class-costhead">Modal (Harga Beli)</th><th class="num">Nilai Saat Ini</th><th class="num">Hasil Nilai</th><th class="num">%</th><th class="num">Dividen / Kupon Cair</th><th class="num">Total Hasil</th><th class="num">%</th></tr></thead>
               <tbody id="cap-class-tbody"></tbody>
               <tfoot id="cap-class-tfoot"></tfoot>
             </table>
@@ -1929,7 +1929,7 @@
           </div>
           <div class="table-wrap">
             <table>
-              <thead><tr><th>Tanggal</th><th>Jenis</th><th class="num">Jumlah</th><th class="num">Modal Kumulatif</th><th>Catatan</th><th>Aksi</th></tr></thead>
+              <thead><tr><th>Tanggal</th><th>Jenis</th><th>Untuk</th><th class="num">Jumlah</th><th class="num">Modal Kumulatif</th><th>Catatan</th><th>Aksi</th></tr></thead>
               <tbody id="cap-ledger-tbody"></tbody>
             </table>
           </div>
@@ -2836,6 +2836,10 @@
         <div class="field"><label for="cap-kind">Jenis</label>
           <select id="cap-kind"><option value="deposit">Setoran (modal masuk)</option><option value="withdraw">Penarikan (modal keluar)</option></select>
         </div>
+      </div>
+      <div class="field" style="margin-top:8px;"><label for="cap-asset">Untuk modal</label>
+        <select id="cap-asset"><option value="saham">Saham</option><option value="obligasi">Obligasi</option><option value="umum">Umum / belum dialokasikan (kas RDN)</option></select>
+        <div class="field-hint">Dipakai agar modal saham dan modal obligasi dihitung terpisah di Total Aset (mode Manual).</div>
       </div>
       <div class="field" style="margin-top:8px;"><label for="cap-amount">Jumlah (Rp)</label><input id="cap-amount" type="number" min="0" step="1" placeholder="10000000" /></div>
       <div class="field" style="margin-top:8px;"><label for="cap-notes">Catatan</label><input id="cap-notes" type="text" placeholder="Contoh: Top up RDN Stockbit 1" /></div>
@@ -5950,6 +5954,11 @@
     var deposits = sumBy((state.capitalEntries || []).filter(function (e) { return e.kind !== 'withdraw'; }), function (e) { return e.amount; });
     var withdrawals = sumBy((state.capitalEntries || []).filter(function (e) { return e.kind === 'withdraw'; }), function (e) { return e.amount; });
     var manualCapital = deposits - withdrawals;
+    var capBy = { saham: 0, obligasi: 0, umum: 0 };
+    (state.capitalEntries || []).forEach(function (e) {
+      var k = (e.asset === 'saham' || e.asset === 'obligasi') ? e.asset : 'umum';
+      capBy[k] += (e.kind === 'withdraw' ? -1 : 1) * (Number(e.amount) || 0);
+    });
     var autoCapital = stockCost + bondCost;
     var useManual = state.modalMode === 'manual';
     var capital = useManual ? manualCapital : autoCapital;
@@ -5963,7 +5972,7 @@
     var totalReturn = valueGain + cash;
     return {
       stockValue: stockValue, stockCost: stockCost, bondValue: bondValue, bondCost: bondCost, bondsNoValue: bondsNoValue,
-      deposits: deposits, withdrawals: withdrawals, manualCapital: manualCapital, autoCapital: autoCapital,
+      deposits: deposits, withdrawals: withdrawals, manualCapital: manualCapital, stockCap: capBy.saham, bondCap: capBy.obligasi, otherCap: capBy.umum, autoCapital: autoCapital,
       useManual: useManual, capital: capital, divCash: divCash, bondCash: bondCash, assets: assets, rdn: rdn, rdnIncluded: rdnIncluded,
       valueGain: valueGain, cash: cash, totalReturn: totalReturn,
       valuePct: capital > 0 ? valueGain / capital * 100 : null,
@@ -6010,6 +6019,8 @@
       var diff = a.manualCapital - a.autoCapital;
       warns.push('Modal manual berbeda ' + fmtCompactRupiah(Math.abs(diff)) + ' ' + (diff >= 0 ? 'lebih besar' : 'lebih kecil') + ' dari total harga beli (' + fmtCompactRupiah(a.autoCapital) + '). ' + (diff >= 0 ? 'Selisih bisa berupa kas yang belum diinvestasikan, yang membuat hasil nilai tampak lebih kecil.' : 'Periksa apakah ada setoran yang belum dicatat.'));
     }
+    if (!a.useManual && a.stockCost > 0) warns.push('Modal Otomatis memakai <strong>harga beli</strong>. Bila sebagian saham dibeli dari hasil investasi sebelumnya (reinvestasi dividen atau profit), pilih <strong>Manual</strong> lalu catat modal saham dan modal obligasi yang benar-benar Anda setor lewat <em>+ Catat Setoran / Penarikan</em> (pilih kolom <em>Untuk modal</em>).');
+    if (a.useManual && a.otherCap > 0 && a.stockCap === 0 && a.bondCap === 0) warns.push('Semua setoran masih bertanda <em>Umum</em>, jadi modal saham dan obligasi di tabel masih Rp 0. Klik <strong>Edit</strong> pada catatan setoran lalu pilih <em>Untuk modal</em>: Saham atau Obligasi.');
     if (a.rdn > 0 && !a.useManual) warns.push('Saldo RDN ' + fmtCompactRupiah(a.rdn) + ' belum dihitung karena sumber modal Otomatis hanya menghitung harga beli. Pakai <strong>Manual</strong> (catat setoran modal) agar saldo RDN ikut dihitung.');
     if (a.rdnIncluded > 0 && state.includeCash && (a.divCash + a.bondCash) > 0) warns.push('Saldo RDN ikut dihitung sebagai aset. Jika dividen atau kupon yang sudah cair sudah masuk saldo RDN, matikan <em>Sertakan dividen &amp; kupon</em> agar tidak terhitung dua kali.');
     var wb = $('cap-warn');
@@ -6035,11 +6046,15 @@
       var tot = gain + (state.includeCash ? cash : 0);
       return { name: name, cost: cost, value: value, gain: gain, gainPct: cost > 0 ? gain / cost * 100 : null, cash: cash, tot: tot, totPct: cost > 0 ? tot / cost * 100 : null };
     }
+    var man = a.useManual;
     var rows = [
-      classRow('Saham', a.stockCost, a.stockValue, a.divCash),
-      classRow('Obligasi', a.bondCost, a.bondValue, a.bondCash)
+      classRow('Saham', man ? a.stockCap : a.stockCost, a.stockValue, a.divCash),
+      classRow('Obligasi', man ? a.bondCap : a.bondCost, a.bondValue, a.bondCash)
     ];
-    var tr = classRow('Total', a.stockCost + a.bondCost, a.stockValue + a.bondValue, a.divCash + a.bondCash);
+    if (man && (a.otherCap !== 0 || a.rdnIncluded > 0)) rows.push(classRow('Kas RDN / belum dialokasikan', a.otherCap, a.rdnIncluded, 0));
+    var tr = classRow('Total', man ? a.capital : (a.stockCost + a.bondCost), a.stockValue + a.bondValue + (man ? a.rdnIncluded : 0), a.divCash + a.bondCash);
+    if ($('cap-class-title')) $('cap-class-title').textContent = man ? 'Hasil per Jenis Aset (berdasarkan modal yang Anda setor)' : 'Hasil per Jenis Aset (berdasarkan harga beli)';
+    if ($('cap-class-costhead')) $('cap-class-costhead').textContent = man ? 'Modal Disetor' : 'Modal (Harga Beli)';
     function cells(r) {
       return '<td class="num">' + fmtRupiah(r.cost) + '</td><td class="num">' + fmtRupiah(r.value) + '</td>' +
         '<td class="num ' + signCls(r.gain) + '">' + signTxt(r.gain) + '</td>' +
@@ -6065,13 +6080,14 @@
       var isW = e.kind === 'withdraw';
       return '<tr><td>' + escapeHtml(fmtDateId(e.date)) + '</td>' +
         '<td>' + badgeHtml(isW ? 'st-warn' : 'st-good', isW ? 'Penarikan' : 'Setoran') + '</td>' +
+        '<td>' + (e.asset === 'saham' ? 'Saham' : (e.asset === 'obligasi' ? 'Obligasi' : '<span class="muted">Umum</span>')) + '</td>' +
         '<td class="num ' + (isW ? 'neg' : 'pos') + '">' + (isW ? '-' : '+') + fmtRupiah(e.amount) + '</td>' +
         '<td class="num">' + fmtRupiah(x.bal) + '</td>' +
         '<td>' + escapeHtml(e.notes || '-') + '</td>' +
         '<td style="white-space:nowrap;"><button type="button" class="btn btn-xs" data-cap-edit="' + escapeHtml(e.id) + '">Edit</button> ' +
         '<button type="button" class="btn btn-danger btn-xs" data-cap-del="' + escapeHtml(e.id) + '">&times;</button></td></tr>';
-    }).join('') || '<tr><td colspan="6" class="muted" style="text-align:center;padding:18px;">Belum ada catatan. Mode Manual membutuhkan catatan setoran modal.</td></tr>';
-    $('cap-ledger-summary').textContent = entries.length ? ('Modal manual saat ini: ' + fmtRupiah(a.manualCapital)) : '';
+    }).join('') || '<tr><td colspan="7" class="muted" style="text-align:center;padding:18px;">Belum ada catatan. Mode Manual membutuhkan catatan setoran modal.</td></tr>';
+    $('cap-ledger-summary').textContent = entries.length ? ('Modal manual: ' + fmtRupiah(a.manualCapital) + ' (Saham ' + fmtCompactRupiah(a.stockCap) + ' \u2022 Obligasi ' + fmtCompactRupiah(a.bondCap) + (a.otherCap ? ' \u2022 Umum ' + fmtCompactRupiah(a.otherCap) : '') + ')') : '';
   }
 
   function openCapitalModal(item) {
@@ -6080,6 +6096,7 @@
     $('cap-modal-title').textContent = it ? 'Edit Catatan Modal' : 'Catat Setoran / Penarikan Modal';
     $('cap-date').value = it ? it.date : todayISO();
     $('cap-kind').value = it && it.kind === 'withdraw' ? 'withdraw' : 'deposit';
+    $('cap-asset').value = it && it.asset ? it.asset : 'saham';
     $('cap-amount').value = it ? it.amount : '';
     $('cap-notes').value = it ? (it.notes || '') : '';
     openModal('modal-capital');
@@ -6093,7 +6110,7 @@
     var editId = $('cap-edit-id').value;
     var item = {
       id: editId || newId('cap'), date: date, kind: $('cap-kind').value === 'withdraw' ? 'withdraw' : 'deposit',
-      amount: amount, notes: $('cap-notes').value.trim(), updatedAt: new Date().toISOString()
+      asset: $('cap-asset').value || 'umum', amount: amount, notes: $('cap-notes').value.trim(), updatedAt: new Date().toISOString()
     };
     var idx = state.capitalEntries.findIndex(function (x) { return x.id === item.id; });
     if (idx >= 0) state.capitalEntries[idx] = item; else state.capitalEntries.push(item);
@@ -7765,7 +7782,7 @@
 
   /* ---------- v3.2 Grafik pertumbuhan portofolio vs IHSG ---------- */
   var GR_DAYS = { '1m': 30, '3m': 91, '6m': 182, '1y': 365, 'max': 99999 };
-  var grFetching = false, grLastPush = 0, grLastPushVal = 0;
+  var grFetching = false, grLastPush = 0, grLastPushVal = 0, grTry = {};
 
   function grStartDate(range) {
     if (range === 'max') return '0000-00-00';
@@ -7827,6 +7844,7 @@
   function grEnsureSeries(symbols, done) {
     var missing = symbols.filter(function (s) { return !grSeriesFresh(s); });
     if (!missing.length) { done(true); return; }
+    missing.forEach(function (m) { grTry[m] = Date.now(); });
     if (!IS_GAS) { done(false, 'IHSG dan riwayat harga butuh koneksi Google Sheets (Apps Script).'); return; }
     if (grFetching) return;
     grFetching = true;
@@ -7904,11 +7922,12 @@
     document.querySelectorAll('#gr-mode button').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-m') === state.growthMode); });
     var syms = ['IHSG'];
     if (state.growthMode === 'est') getFilteredPortfolio().forEach(function (p) { if (syms.indexOf(p.ticker) < 0) syms.push(p.ticker); });
-    var needFetch = syms.filter(function (s) { return !grSeriesFresh(s); }).length > 0;
+    var needFetch = syms.filter(function (s) { return !grSeriesFresh(s) && (Date.now() - (grTry[s] || 0) > 5 * 60000); }).length > 0;
     if (needFetch && IS_GAS && !grFetching) {
       box.innerHTML = '<div class="muted" style="padding:44px 8px;text-align:center;font-size:13px;">Memuat data IHSG dan harga historis...</div>';
       grEnsureSeries(syms, function (ok, err) {
-        if (!ok) { state.growthErr = err; } else state.growthErr = null;
+        if (!ok) { state.growthErr = err; }
+        else { state.growthErr = state.priceSeries.IHSG ? null : 'Data IHSG belum bisa diambil dari Yahoo. Coba lagi beberapa menit lagi.'; }
         renderGrowth();
       });
       return;
