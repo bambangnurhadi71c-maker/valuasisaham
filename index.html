@@ -737,7 +737,7 @@
     html, body { font-size: 15px; }
     body { padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom)); }
     .navbar { position: static; height: auto; min-height: 56px; padding: 9px 14px; }
-    .nav-actions .nav-btn:not(.sync) { display: none; }
+    .nav-actions .nav-btn:not(.sync):not(.nav-eye):not(#nav-install-btn):not(#nav-connect-btn) { display: none; }
     .nav-btn.sync { padding: 8px 12px; font-size: 12.5px; }
     .brand-sub #conn-label { max-width: 40vw; }
     .nav-btn.sync { padding: 8px 11px; font-size: 12px; }
@@ -1079,6 +1079,37 @@
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
   }
+  /* v3.1 mode privasi */
+  .nav-eye { display: inline-flex; align-items: center; justify-content: center; width: 38px; padding: 7px 0 !important; }
+  .nav-eye svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .nav-eye .eye-off { display: none; }
+  body.pv-on .nav-eye .eye-on { display: none; }
+  body.pv-on .nav-eye .eye-off { display: inline; }
+  body.pv-on .nav-eye { background: rgba(242,198,109,.22); border-color: rgba(242,198,109,.55); color: #f6d68a; }
+  .pv-m { letter-spacing: .06em; }
+  @media (max-width: 820px) { .brand-sub #conn-label { max-width: 26vw !important; } .nav-actions { gap: 6px; flex-wrap: wrap; justify-content: flex-end; } #nav-connect-btn, #nav-install-btn { padding: 8px 10px; font-size: 12px; } .nav-eye { width: 36px; } .nav-btn.sync { padding: 8px 10px; } .navbar { gap: 8px; } }
+  .pv-banner { display: none; align-items: center; gap: 8px; margin: 0 0 12px; padding: 8px 12px; border-radius: 12px; background: #fbf0d4; border: 1px solid #f0dca4; color: #7a5a14; font-size: 12.5px; font-weight: 600; }
+  body.pv-on .pv-banner { display: flex; }
+  .pv-banner button { margin-left: auto; border: 0; background: #fff; border-radius: 8px; padding: 4px 10px; font: inherit; font-size: 12px; font-weight: 700; color: #7a5a14; cursor: pointer; }
+  body.pv-on input[data-pv-input], body.pv-on #modal-rdn input[type="number"], body.pv-on #modal-capital input[type="number"], body.pv-on #modal-rdiv input[type="number"], body.pv-on #modal-bi input[type="number"], body.pv-on #modal-target input, body.pv-on #modal-buy input[type="number"] { -webkit-text-security: disc; filter: blur(5px); }
+  /* v3.2 grafik pertumbuhan */
+  .gr-card { background: #fff; border: 1px solid var(--line, #e6ebe8); border-radius: 18px; box-shadow: var(--shadow, 0 1px 2px rgba(0,0,0,.05)); padding: 16px; margin: 0 0 16px; }
+  .gr-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+  .gr-head h3 { margin: 0; font-size: 15.5px; }
+  .gr-sub { font-size: 12px; color: #64748b; margin-top: 2px; }
+  .gr-ctrl { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .gr-pills { display: flex; gap: 8px; flex-wrap: wrap; margin: 6px 0 4px; }
+  .gr-pillbox { background: #f8fafc; border: 1px solid #e8ebef; border-radius: 12px; padding: 7px 11px; min-width: 112px; }
+  .gr-pillbox span { display: block; font-size: 11px; color: #64748b; }
+  .gr-pill { display: inline-block; margin-top: 2px; font-size: 14.5px; font-weight: 800; }
+  .gr-pill.pos { color: #047857; } .gr-pill.neg { color: #b91c1c; }
+  #gr-chart { position: relative; width: 100%; min-height: 120px; }
+  #gr-chart svg { display: block; max-width: 100%; }
+  .gr-tip { position: absolute; pointer-events: none; background: #0f172a; color: #fff; border-radius: 10px; padding: 8px 10px; font-size: 12px; line-height: 1.5; box-shadow: 0 8px 20px rgba(15,23,42,.25); white-space: nowrap; z-index: 3; }
+  .gr-tip i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+  .gr-tip-sub { color: #cbd5e1; padding-left: 14px; }
+  .gr-legend { display: flex; gap: 14px; font-size: 12px; color: #475569; margin-top: 6px; }
+  .gr-legend i { display: inline-block; width: 16px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 5px; }
 </style>
 </head>
 <body>
@@ -1096,6 +1127,10 @@
       </div>
     </div>
     <div class="nav-actions">
+      <button type="button" class="nav-btn nav-eye" id="nav-eye-btn" aria-pressed="false" aria-label="Sembunyikan nominal" title="Sembunyikan nominal">
+        <svg class="eye-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/></svg>
+        <svg class="eye-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.900 17.900A10.5 10.5 0 0112 19C5.500 19 1.5 12 1.5 12a19 19 0 014.6-5.4M9.900 5.200A9.500 9.500 0 0112 5c6.500 0 10.5 7 10.5 7a19 19 0 01-2.200 3.100M1 1l22 22M9.900 9.900a3 3 0 104.200 4.200"/></svg>
+      </button>
       <button type="button" class="nav-btn sync" id="nav-sync-btn" title="Tarik harga saham terbaru dari Google Sheets (GOOGLEFINANCE)">
         &#x21BB; Sync Harga Live
       </button>
@@ -1117,6 +1152,7 @@
 </header>
 
 <main class="container">
+    <div class="pv-banner" id="pv-banner" role="status"><span>Mode privasi aktif: nominal, lot, harga beli, dan untung/rugi disamarkan.</span><button type="button" id="pv-banner-off">Tampilkan</button></div>
   <div id="tabs-bar-container">
     <div class="tabs-bar" role="tablist">
       <button type="button" class="tab-btn active" data-tab="dashboard">Dashboard</button>
@@ -1976,6 +2012,27 @@
               <div class="kpi-val" id="pf-avg-score">-</div>
               <div class="kpi-sub" id="pf-avg-sub">Tertimbang nilai pasar</div>
             </div>
+          </div>
+
+          <div class="gr-card" id="growth-card">
+            <div class="gr-head">
+              <div>
+                <h3>Pertumbuhan Portofolio vs IHSG</h3>
+                <div class="gr-sub">Broker: <strong id="gr-scope">Semua broker</strong> &bull; ikut filter broker di atas</div>
+              </div>
+              <div class="gr-ctrl">
+                <div class="hseg" id="gr-mode"><button type="button" data-m="actual" class="active">Aktual</button><button type="button" data-m="est">Estimasi</button></div>
+                <div class="hseg" id="gr-range"><button type="button" data-r="1m">1B</button><button type="button" data-r="3m" class="active">3B</button><button type="button" data-r="6m">6B</button><button type="button" data-r="1y">1T</button><button type="button" data-r="max">Maks</button></div>
+              </div>
+            </div>
+            <div class="gr-pills">
+              <div class="gr-pillbox"><span>Portofolio</span><b class="gr-pill" id="gr-pill-port">-</b></div>
+              <div class="gr-pillbox"><span>IHSG</span><b class="gr-pill" id="gr-pill-ihsg">-</b></div>
+              <div class="gr-pillbox"><span>Selisih</span><b class="gr-pill" id="gr-pill-alpha">-</b></div>
+            </div>
+            <div id="gr-chart"></div>
+            <div class="gr-legend"><span><i style="background:#0a8a5f"></i>Portofolio</span><span><i style="background:#f59e0b"></i>IHSG</span></div>
+            <div class="muted" style="font-size:11.5px;margin-top:6px;" id="gr-note"></div>
           </div>
 
           <div class="porto-grid">
@@ -3011,7 +3068,9 @@
     DIV_SCHEDULE: 'valuasipro_div_schedule_v1',
     DIV_HISTORY: 'valuasipro_div_history_v1',
     RDN: 'valuasipro_rdn_v1',
-    SETTINGS: 'valuasipro_settings_v1'
+    SETTINGS: 'valuasipro_settings_v1',
+    SNAPS: 'valuasipro_snaps_v1',
+    SERIES: 'valuasipro_series_v1'
   };
   var BANK_TICKERS = {
     BBRI:1, BBCA:1, BMRI:1, BBNI:1, BRIS:1, BDMN:1, BTPS:1, ARTO:1,
@@ -4513,6 +4572,7 @@
   }
 
   function renderPortfolioTab() {
+    maybeSnapshot();
     renderRdnBlock();
     renderDashboard();
     var outOfSync = getPortfolioOutOfSyncCount();
@@ -4533,6 +4593,7 @@
     syncBrokerViewTogglesUI();
     renderBrokerChips('porto-broker-chips');
     renderBrokerSummaryCards('porto-broker-summary', 'portfolio');
+    renderGrowth();
 
     var filteredPf = getFilteredPortfolio();
     var taxMult = 1 - (state.portoTaxRate / 100);
@@ -4643,8 +4704,8 @@
         return '<tr>' +
           '<td><div class="ticker-cell">' + escapeHtml(g.ticker) + '</div><div class="small-sub">' + escapeHtml(g.name) + '</div></td>' +
           '<td>' + bBadges + '</td>' +
-          '<td class="num"><strong>' + g.lots.toLocaleString('id-ID') + '</strong> lot<div class="small-sub">@ ' + fmtRupiah(avgP) + '</div></td>' +
-          '<td class="num">' + fmtRupiah(g.curP) + '</td>' +
+          '<td class="num"><strong class="pv-num">' + g.lots.toLocaleString('id-ID') + '</strong> lot<div class="small-sub">@ ' + fmtRupiah(avgP) + '</div></td>' +
+          '<td class="num pv-keep">' + fmtRupiah(g.curP) + '</td>' +
           '<td class="num ' + (pl >= 0 ? 'pos' : 'neg') + '">' + (pl >= 0 ? '+' : '') + fmtCompactRupiah(pl) + '<div class="small-sub">' + (plPct >= 0 ? '+' : '') + fmtNum(plPct, 1) + '%</div></td>' +
           '<td class="num pos">' + fmtCompactRupiah(g.divYr) + '<div class="small-sub">YoC ' + fmtNum(yoc, 2) + '%</div></td>' +
           '<td class="num"><strong>' + (g.score !== null ? g.score : '-') + '</strong></td>' +
@@ -4660,8 +4721,8 @@
         return '<tr>' +
           '<td><div class="ticker-cell">' + escapeHtml(p.ticker) + '</div><div class="small-sub">' + escapeHtml(p.name || p.sector) + '</div></td>' +
           '<td>' + brokerBadgeHtml(r.broker) + '</td>' +
-          '<td class="num"><strong>' + p.lots.toLocaleString('id-ID') + '</strong> lot<div class="small-sub">@ ' + fmtRupiah(p.avgPrice) + '</div></td>' +
-          '<td class="num">' + fmtRupiah(r.curP) + '</td>' +
+          '<td class="num"><strong class="pv-num">' + p.lots.toLocaleString('id-ID') + '</strong> lot<div class="small-sub">@ ' + fmtRupiah(p.avgPrice) + '</div></td>' +
+          '<td class="num pv-keep">' + fmtRupiah(r.curP) + '</td>' +
           '<td class="num ' + (r.pl >= 0 ? 'pos' : 'neg') + '">' + (r.pl >= 0 ? '+' : '') + fmtCompactRupiah(r.pl) + '<div class="small-sub">' + (r.plPct >= 0 ? '+' : '') + fmtNum(r.plPct, 1) + '%</div></td>' +
           '<td class="num pos">' + fmtCompactRupiah(r.divYr) + '<div class="small-sub">YoC ' + fmtNum(r.yoc, 2) + '%</div></td>' +
           '<td class="num"><strong>' + (r.score !== null ? r.score : '-') + '</strong></td>' +
@@ -6386,6 +6447,11 @@
   state.dschFilter = 'upcoming';
   state.dschAuto = { dps: true };
   state.divHistory = [];
+  state.snapshots = [];
+  state.priceSeries = {};
+  state.growthRange = '3m';
+  state.growthMode = 'actual';
+  state.growthErr = null;
   state.tpHistYears = 3;
   state.histYears = 3;
   state.dschFcFilter = 'all';
@@ -7410,7 +7476,7 @@
     // Passive income
     var per = state.dashPeriod, div = per === 'day' ? 365 : (per === 'month' ? 12 : 1);
     var pv = d.passiveYr / div, sc = dashSplitCents(pv);
-    $('dash-passive').innerHTML = fmtRupiah(sc.whole) + (per === 'day' ? '<span class="cents">,' + pad2(sc.cents) + '</span>' : '');
+    $('dash-passive').innerHTML = fmtRupiah(sc.whole) + (per === 'day' ? '<span class="cents pv-num">,' + pad2(sc.cents) + '</span>' : '');
     document.querySelectorAll('#dash-period button').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-period') === per); });
     var perDay = d.passiveYr / 365;
     var chip = perDay <= 0 ? '' : (perDay < 20000 ? 'Segelas kopi' : (perDay < 50000 ? 'Makan siang' : (perDay < 100000 ? 'Makan malam keluarga' : (perDay < 250000 ? 'Belanja harian' : 'Biaya hidup harian'))));
@@ -7610,6 +7676,342 @@
     }, function (err) { st.style.color = '#b91c1c'; st.textContent = 'Gagal: ' + (err && err.message ? err.message : err); });
   }
 
+  /* ---------- v3.1 Mode privasi (ikon mata) ---------- */
+  var PV_KEY = 'valuasipro_privacy_v1';
+  var PV_SCOPE = '#panel-dashboard, #panel-portfolio, #panel-bonds, #panel-assets, #panel-porto-dividend, #toast-container';
+  var PV_RE = /[+\-\u2212\u2013]?\s?Rp\.?\s?[\d.,]+(?:\s?(?:jt|rb|juta|ribu|miliar)\b)?|[+\-\u2212\u2013]\s?\d[\d.,]*\s?%|\b\d[\d.]*\s?lot\b|\(\d[\d.]*\)|\b\d[\d.,]*\s?(?:rb|jt)\b/gi;
+  var pvObserver = null, pvBusy = false;
+
+  function pvIsOn() { return document.body.classList.contains('pv-on'); }
+  function pvMaskText(orig) { if (/^\s*,\d+\s*$/.test(orig)) return ''; return /Rp/i.test(orig) ? 'Rp \u2022\u2022\u2022\u2022' : '\u2022\u2022\u2022'; }
+
+  function pvScan(root) {
+    var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
+    var nodes = [], n;
+    while ((n = walker.nextNode())) nodes.push(n);
+    nodes.forEach(function (tn) {
+      var txt = tn.nodeValue;
+      if (!txt || !/\d/.test(txt)) return;
+      var p = tn.parentNode;
+      if (!p || p.nodeType !== 1) return;
+      var tag = p.tagName;
+      if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'TEXTAREA' || tag === 'OPTION') return;
+      if (p.classList && p.classList.contains('pv-m')) return;
+      var host = p.closest('.pv-num, .pv-keep, [data-pv-skip]');
+      if (host && !host.classList.contains('pv-num')) return;
+      if (host) { // seluruh teks disamarkan
+        var whole = document.createElement('span');
+        whole.className = 'pv-m'; whole.setAttribute('data-o', txt); whole.textContent = pvMaskText(txt) ;
+        p.replaceChild(whole, tn);
+        return;
+      }
+      PV_RE.lastIndex = 0;
+      if (!PV_RE.test(txt)) return;
+      PV_RE.lastIndex = 0;
+      var frag = document.createDocumentFragment(), last = 0, m;
+      while ((m = PV_RE.exec(txt))) {
+        if (m.index > last) frag.appendChild(document.createTextNode(txt.slice(last, m.index)));
+        var sp = document.createElement('span');
+        sp.className = 'pv-m'; sp.setAttribute('data-o', m[0]); sp.textContent = pvMaskText(m[0]);
+        frag.appendChild(sp);
+        last = m.index + m[0].length;
+        if (m[0].length === 0) PV_RE.lastIndex++;
+      }
+      if (last < txt.length) frag.appendChild(document.createTextNode(txt.slice(last)));
+      p.replaceChild(frag, tn);
+    });
+  }
+
+  function pvApply() {
+    if (!pvIsOn() || pvBusy) return;
+    pvBusy = true;
+    if (pvObserver) pvObserver.disconnect();
+    try {
+      document.querySelectorAll(PV_SCOPE).forEach(function (r) { pvScan(r); });
+    } finally {
+      pvBusy = false;
+      if (pvObserver) pvObserver.observe(document.body, { childList: true, characterData: true, subtree: true });
+    }
+  }
+
+  function pvSet(on, persist) {
+    document.body.classList.toggle('pv-on', on);
+    var b = $('nav-eye-btn');
+    if (b) {
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      var t = on ? 'Tampilkan nominal' : 'Sembunyikan nominal';
+      b.setAttribute('aria-label', t); b.setAttribute('title', t);
+    }
+    if (persist) { try { localStorage.setItem(PV_KEY, on ? '1' : '0'); } catch (e) {} }
+    if (on) {
+      pvApply();
+    } else {
+      if (pvObserver) pvObserver.disconnect();
+      document.querySelectorAll('.pv-m').forEach(function (el) { el.textContent = el.getAttribute('data-o'); });
+      document.querySelectorAll('.pv-m').forEach(function (el) { el.parentNode.replaceChild(document.createTextNode(el.getAttribute('data-o')), el); });
+      if (pvObserver) pvObserver.observe(document.body, { childList: true, characterData: true, subtree: true });
+    }
+  }
+
+  function initPrivacy() {
+    pvObserver = new MutationObserver(function () { if (pvIsOn() && !pvBusy) pvApply(); });
+    pvObserver.observe(document.body, { childList: true, characterData: true, subtree: true });
+    $('nav-eye-btn').addEventListener('click', function () { pvSet(!pvIsOn(), true); });
+    $('pv-banner-off').addEventListener('click', function () { pvSet(false, true); });
+    var saved = '0';
+    try { saved = localStorage.getItem(PV_KEY) || '0'; } catch (e) {}
+    if (saved === '1') pvSet(true, false);
+  }
+
+  /* ---------- v3.2 Grafik pertumbuhan portofolio vs IHSG ---------- */
+  var GR_DAYS = { '1m': 30, '3m': 91, '6m': 182, '1y': 365, 'max': 99999 };
+  var grFetching = false, grLastPush = 0, grLastPushVal = 0;
+
+  function grStartDate(range) {
+    if (range === 'max') return '0000-00-00';
+    var d = new Date(); d.setDate(d.getDate() - GR_DAYS[range]);
+    return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+  }
+  function grT(dateStr) { return new Date(dateStr + 'T00:00:00').getTime(); }
+  function grCloseAt(ser, date) {
+    if (!ser || !ser.d || !ser.d.length) return null;
+    var lo = 0, hi = ser.d.length - 1, ans = -1;
+    while (lo <= hi) { var mid = (lo + hi) >> 1; if (ser.d[mid] <= date) { ans = mid; lo = mid + 1; } else hi = mid - 1; }
+    return ser.c[ans < 0 ? 0 : ans];
+  }
+
+  function computeSnapshot() {
+    var brokers = {}, val = 0, cost = 0;
+    (state.portfolio || []).forEach(function (p) {
+      var shares = Math.max(0, Number(p.lots) || 0) * 100;
+      var lp = state.livePrices[p.ticker];
+      var curP = (lp && lp.price > 0) ? lp.price : (Number(p.currentPrice) || Number(p.avgPrice) || 0);
+      var v = shares * curP, c = shares * (Number(p.avgPrice) || 0);
+      var bk = normalizeBroker(p.broker);
+      if (!brokers[bk]) brokers[bk] = { value: 0, cost: 0 };
+      brokers[bk].value += v; brokers[bk].cost += c;
+      val += v; cost += c;
+    });
+    Object.keys(brokers).forEach(function (b) { brokers[b].value = Math.round(brokers[b].value); brokers[b].cost = Math.round(brokers[b].cost); });
+    var today = todayISO();
+    return { id: today, date: today, value: Math.round(val), cost: Math.round(cost), brokers: brokers, updatedAt: new Date().toISOString() };
+  }
+
+  function maybeSnapshot() {
+    if (!state.portfolio || !state.portfolio.length) return;
+    var snap = computeSnapshot();
+    if (!(snap.value > 0)) return;
+    var list = state.snapshots || (state.snapshots = []);
+    var i = list.findIndex(function (s) { return s.date === snap.date; });
+    if (i >= 0) {
+      var o = list[i];
+      if (o.value === snap.value && o.cost === snap.cost) return;
+      list[i] = snap;
+    } else list.push(snap);
+    list.sort(function (a, b) { return a.date < b.date ? -1 : 1; });
+    lsSet(STORAGE_KEYS.SNAPS, list);
+    if (IS_GAS && (Date.now() - grLastPush > 10 * 60000) && (!grLastPushVal || Math.abs(snap.value - grLastPushVal) / grLastPushVal > 0.003 || Date.now() - grLastPush > 3600000)) {
+      grLastPush = Date.now(); grLastPushVal = snap.value;
+      try {
+        var r = google.script.run.withFailureHandler(function () {});
+        if (typeof r.savePortfolioSnapshot === 'function') r.savePortfolioSnapshot(snap);
+      } catch (e) {}
+    }
+  }
+
+  function grSeriesFresh(sym) {
+    var s = state.priceSeries[sym];
+    return s && s.d && s.d.length && (Date.now() - (s.at || 0) < 12 * 3600000);
+  }
+
+  function grEnsureSeries(symbols, done) {
+    var missing = symbols.filter(function (s) { return !grSeriesFresh(s); });
+    if (!missing.length) { done(true); return; }
+    if (!IS_GAS) { done(false, 'IHSG dan riwayat harga butuh koneksi Google Sheets (Apps Script).'); return; }
+    if (grFetching) return;
+    grFetching = true;
+    google.script.run
+      .withSuccessHandler(function (res) {
+        grFetching = false;
+        if (!res || res.ok === false) { done(false, (res && res.error) || 'Gagal memuat data harga.'); return; }
+        var now = Date.now();
+        Object.keys(res.series || {}).forEach(function (k) { state.priceSeries[k] = { d: res.series[k].d, c: res.series[k].c, at: now }; });
+        lsSet(STORAGE_KEYS.SERIES, state.priceSeries);
+        done(true, null, res.failed || []);
+      })
+      .withFailureHandler(function (e) { grFetching = false; done(false, 'Gagal memuat data harga: ' + (e && e.message ? e.message : e)); })
+      .fetchPriceSeries(missing, '2y');
+  }
+
+  function grBuild() {
+    var range = state.growthRange, mode = state.growthMode;
+    var start = grStartDate(range), ih = state.priceSeries.IHSG;
+    var port = [], ihsg = [], note = '';
+    var f = state.portoBrokerFilter, fk = f === 'ALL' ? null : brokerKey(f);
+    if (mode === 'actual') {
+      var pts = (state.snapshots || []).map(function (s) {
+        var v = 0, c = 0;
+        if (!fk) { v = s.value; c = s.cost; }
+        else Object.keys(s.brokers || {}).forEach(function (b) { if (brokerKey(b) === fk) { v += s.brokers[b].value; c += s.brokers[b].cost; } });
+        return { date: s.date, value: v, cost: c };
+      }).filter(function (p) { return p.value > 0 && p.date >= start; });
+      var idx = 100;
+      pts.forEach(function (p, i) {
+        if (i > 0) {
+          var prev = pts[i - 1];
+          var flow = p.cost - prev.cost;
+          if (prev.value > 0) idx = idx * ((p.value - flow) / prev.value);
+        }
+        port.push({ t: grT(p.date), date: p.date, idx: idx, value: p.value });
+      });
+      if (port.length && ih) {
+        var base = grCloseAt(ih, port[0].date);
+        for (var i = 0; i < ih.d.length; i++) if (ih.d[i] >= port[0].date) ihsg.push({ t: grT(ih.d[i]), date: ih.d[i], idx: ih.c[i] / base * 100 });
+      }
+    } else {
+      var items = getFilteredPortfolio().filter(function (p) { return (Number(p.lots) || 0) > 0; });
+      var byT = {};
+      items.forEach(function (p) { byT[p.ticker] = (byT[p.ticker] || 0) + (Number(p.lots) || 0) * 100; });
+      var tks = Object.keys(byT).filter(function (t) { return state.priceSeries[t]; });
+      var miss = Object.keys(byT).filter(function (t) { return !state.priceSeries[t]; });
+      if (miss.length) note = 'Riwayat harga tidak tersedia untuk: ' + miss.join(', ') + '.';
+      var cal = ih ? ih.d : (tks.length ? state.priceSeries[tks[0]].d : []);
+      var dates = cal.filter(function (d) { return d >= start; });
+      var v0 = null;
+      dates.forEach(function (d) {
+        var v = 0;
+        tks.forEach(function (t) { v += byT[t] * grCloseAt(state.priceSeries[t], d); });
+        if (v0 === null && v > 0) v0 = v;
+        if (v0) port.push({ t: grT(d), date: d, idx: v / v0 * 100, value: v });
+      });
+      if (port.length && ih) {
+        var b2 = grCloseAt(ih, port[0].date);
+        port.forEach(function (p) { ihsg.push({ t: p.t, date: p.date, idx: grCloseAt(ih, p.date) / b2 * 100 }); });
+      }
+    }
+    return { port: port, ihsg: ihsg, note: note };
+  }
+
+  function grFmtPct(v) { return (v >= 0 ? '+' : '-') + fmtNum(Math.abs(v), 2) + '%'; }
+  function grFmtDate(t) { var d = new Date(t); return d.getDate() + ' ' + MONTHS_ID[d.getMonth()].slice(0, 3) + ' ' + String(d.getFullYear()).slice(2); }
+
+  function renderGrowth() {
+    var box = $('gr-chart');
+    if (!box || !$('porto-content') || $('porto-content').style.display === 'none') return;
+    var f = state.portoBrokerFilter;
+    $('gr-scope').textContent = f === 'ALL' ? 'Semua broker' : f;
+    document.querySelectorAll('#gr-range button').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-r') === state.growthRange); });
+    document.querySelectorAll('#gr-mode button').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-m') === state.growthMode); });
+    var syms = ['IHSG'];
+    if (state.growthMode === 'est') getFilteredPortfolio().forEach(function (p) { if (syms.indexOf(p.ticker) < 0) syms.push(p.ticker); });
+    var needFetch = syms.filter(function (s) { return !grSeriesFresh(s); }).length > 0;
+    if (needFetch && IS_GAS && !grFetching) {
+      box.innerHTML = '<div class="muted" style="padding:44px 8px;text-align:center;font-size:13px;">Memuat data IHSG dan harga historis...</div>';
+      grEnsureSeries(syms, function (ok, err) {
+        if (!ok) { state.growthErr = err; } else state.growthErr = null;
+        renderGrowth();
+      });
+      return;
+    }
+    if (needFetch && !IS_GAS) state.growthErr = 'IHSG dan riwayat harga butuh koneksi Google Sheets (Apps Script).';
+    var d = grBuild();
+    var port = d.port, ihsg = d.ihsg;
+    var pPill = $('gr-pill-port'), iPill = $('gr-pill-ihsg'), aPill = $('gr-pill-alpha');
+    if (port.length < 2) {
+      pPill.textContent = '-'; iPill.textContent = '-'; aPill.textContent = '-';
+      box.innerHTML = '<div class="muted" style="padding:34px 14px;text-align:center;font-size:13px;line-height:1.55;">' +
+        (state.growthMode === 'actual'
+          ? 'Snapshot nilai portofolio baru terkumpul <strong>' + (port.length) + ' hari</strong>. Aplikasi menyimpan satu snapshot per hari setiap Anda membukanya, jadi grafik aktual akan tumbuh sendiri.<br>Mau lihat riwayat sekarang? Pilih <strong>Estimasi</strong> (memakai lot Anda saat ini dan harga historis).'
+          : (state.growthErr ? escapeHtml(state.growthErr) : 'Data harga historis belum tersedia untuk periode ini.')) + '</div>';
+      $('gr-note').textContent = '';
+      return;
+    }
+    var last = port[port.length - 1], first = port[0];
+    var pr = last.idx - 100;
+    var il = ihsg.length ? ihsg[ihsg.length - 1].idx - 100 : null;
+    pPill.textContent = grFmtPct(pr);
+    pPill.className = 'gr-pill ' + (pr >= 0 ? 'pos' : 'neg');
+    iPill.textContent = il === null ? 'n/a' : grFmtPct(il);
+    iPill.className = 'gr-pill ' + (il === null ? '' : (il >= 0 ? 'pos' : 'neg'));
+    if (il === null) { aPill.textContent = 'n/a'; aPill.className = 'gr-pill'; }
+    else { var al = pr - il; aPill.textContent = (al >= 0 ? 'Unggul ' : 'Tertinggal ') + fmtNum(Math.abs(al), 2) + ' poin'; aPill.className = 'gr-pill ' + (al >= 0 ? 'pos' : 'neg'); }
+
+    var W = Math.max(300, box.clientWidth || 640), H = 250;
+    var pad = { top: 12, right: 12, bottom: 26, left: 46 };
+    var iw = W - pad.left - pad.right, ih2 = H - pad.top - pad.bottom;
+    var all = port.concat(ihsg);
+    var minI = Math.min.apply(null, all.map(function (p) { return p.idx; }).concat([100]));
+    var maxI = Math.max.apply(null, all.map(function (p) { return p.idx; }).concat([100]));
+    var span = Math.max(maxI - minI, 2); minI -= span * 0.08; maxI += span * 0.08;
+    var t0 = Math.min(first.t, ihsg.length ? ihsg[0].t : first.t), t1 = Math.max(last.t, ihsg.length ? ihsg[ihsg.length - 1].t : last.t);
+    if (t1 === t0) t1 = t0 + 86400000;
+    function X(t) { return pad.left + (t - t0) / (t1 - t0) * iw; }
+    function Y(v) { return pad.top + ih2 - (v - minI) / (maxI - minI) * ih2; }
+    var out = '<defs><linearGradient id="grfill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a8a5f" stop-opacity=".22"/><stop offset="1" stop-color="#0a8a5f" stop-opacity="0"/></linearGradient></defs>';
+    var rawStep = (maxI - minI) / 4, mag = Math.pow(10, Math.floor(Math.log10(rawStep))), nf = rawStep / mag;
+    var step = (nf <= 1 ? 1 : nf <= 2 ? 2 : nf <= 2.5 ? 2.5 : nf <= 5 ? 5 : 10) * mag;
+    for (var tv = Math.ceil((minI - 100) / step) * step; tv <= maxI - 100 + 1e-9; tv += step) {
+      var y = Y(100 + tv);
+      out += '<line x1="' + pad.left + '" x2="' + (W - pad.right) + '" y1="' + y + '" y2="' + y + '" stroke="#e8ebef" stroke-dasharray="3 4"/>' +
+        '<text x="' + (pad.left - 6) + '" y="' + (y + 3.5) + '" text-anchor="end" font-size="10.5" fill="#64748b">' + (tv > 0 ? '+' : '') + fmtNum(tv, (step % 1) ? 1 : 0) + '%</text>';
+    }
+    var yz = Y(100);
+    out += '<line x1="' + pad.left + '" x2="' + (W - pad.right) + '" y1="' + yz + '" y2="' + yz + '" stroke="#94a3b8" stroke-width="1"/>';
+    for (var k = 0; k <= 3; k++) {
+      var tt = t0 + (t1 - t0) * k / 3;
+      out += '<text x="' + Math.min(W - pad.right - 14, Math.max(pad.left + 14, X(tt))) + '" y="' + (H - 7) + '" text-anchor="middle" font-size="10.5" fill="#64748b">' + grFmtDate(tt) + '</text>';
+    }
+    function path(arr) { return arr.map(function (p, i) { return (i ? 'L' : 'M') + X(p.t).toFixed(1) + ' ' + Y(p.idx).toFixed(1); }).join(' '); }
+    out += '<path d="' + path(port) + ' L' + X(last.t).toFixed(1) + ' ' + Y(minI).toFixed(1) + ' L' + X(first.t).toFixed(1) + ' ' + Y(minI).toFixed(1) + ' Z" fill="url(#grfill)"/>';
+    if (ihsg.length) out += '<path d="' + path(ihsg) + '" fill="none" stroke="#f59e0b" stroke-width="2" stroke-dasharray="5 4" stroke-linejoin="round" stroke-linecap="round"/>';
+    out += '<path d="' + path(port) + '" fill="none" stroke="#0a8a5f" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>';
+    if (port.length <= 40) port.forEach(function (p) { out += '<circle cx="' + X(p.t).toFixed(1) + '" cy="' + Y(p.idx).toFixed(1) + '" r="3" fill="#fff" stroke="#0a8a5f" stroke-width="1.8"/>'; });
+    out += '<g id="gr-cursor" style="display:none"><line id="gr-cl" y1="' + pad.top + '" y2="' + (pad.top + ih2) + '" stroke="#64748b" stroke-width="1"/><circle id="gr-cp" r="4.5" fill="#0a8a5f" stroke="#fff" stroke-width="2"/><circle id="gr-ci" r="4" fill="#f59e0b" stroke="#fff" stroke-width="2"/></g>';
+    out += '<rect id="gr-hit" x="' + pad.left + '" y="' + pad.top + '" width="' + iw + '" height="' + ih2 + '" fill="transparent" style="touch-action:pan-y"/>';
+    box.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" role="img" aria-label="Grafik pertumbuhan portofolio dibanding IHSG">' + out + '</svg><div id="gr-tip" class="gr-tip" style="display:none"></div>';
+
+    var hit = $('gr-hit'), tip = $('gr-tip');
+    function show(ev) {
+      var r = box.getBoundingClientRect();
+      var px = (ev.touches ? ev.touches[0].clientX : ev.clientX) - r.left;
+      var t = t0 + (px - pad.left) / iw * (t1 - t0);
+      var best = port[0], bd = Infinity;
+      port.forEach(function (p) { var dd = Math.abs(p.t - t); if (dd < bd) { bd = dd; best = p; } });
+      var im = null, bd2 = Infinity;
+      ihsg.forEach(function (p) { var dd = Math.abs(p.t - best.t); if (dd < bd2) { bd2 = dd; im = p; } });
+      $('gr-cursor').style.display = '';
+      $('gr-cl').setAttribute('x1', X(best.t)); $('gr-cl').setAttribute('x2', X(best.t));
+      $('gr-cp').setAttribute('cx', X(best.t)); $('gr-cp').setAttribute('cy', Y(best.idx));
+      if (im) { $('gr-ci').setAttribute('cx', X(im.t)); $('gr-ci').setAttribute('cy', Y(im.idx)); $('gr-ci').style.display = ''; } else $('gr-ci').style.display = 'none';
+      tip.innerHTML = '<b>' + grFmtDate(best.t) + '</b><div><i style="background:#0a8a5f"></i>Portofolio ' + grFmtPct(best.idx - 100) + '</div><div class="gr-tip-sub">' + fmtRupiah(best.value) + '</div>' +
+        (im ? '<div><i style="background:#f59e0b"></i>IHSG ' + grFmtPct(im.idx - 100) + '</div>' : '');
+      tip.style.display = 'block';
+      var left = X(best.t) + 12; if (left + 150 > W) left = X(best.t) - 160;
+      tip.style.left = Math.max(4, left) + 'px'; tip.style.top = (pad.top + 4) + 'px';
+    }
+    hit.addEventListener('mousemove', show); hit.addEventListener('touchstart', show, { passive: true }); hit.addEventListener('touchmove', show, { passive: true });
+    hit.addEventListener('mouseleave', function () { $('gr-cursor').style.display = 'none'; tip.style.display = 'none'; });
+
+    var parts = [];
+    parts.push(state.growthMode === 'actual'
+      ? 'Aktual: dari ' + port.length + ' snapshot harian (' + grFmtDate(first.t) + ' - ' + grFmtDate(last.t) + '). Pembelian atau penjualan saham diperhitungkan agar tidak dianggap pertumbuhan.'
+      : 'Estimasi: memakai lot Anda saat ini dan harga penutupan historis; bukan hasil riil karena tanggal beli sebenarnya tidak tercatat.');
+    if (d.note) parts.push(d.note);
+    if (!ihsg.length) parts.push(state.growthErr || 'IHSG belum tersedia.');
+    $('gr-note').textContent = parts.join(' ');
+  }
+
+  function initGrowth() {
+    if (!$('gr-chart')) return;
+    document.querySelectorAll('#gr-range button').forEach(function (b) {
+      b.addEventListener('click', function () { state.growthRange = b.getAttribute('data-r'); renderGrowth(); });
+    });
+    document.querySelectorAll('#gr-mode button').forEach(function (b) {
+      b.addEventListener('click', function () { state.growthMode = b.getAttribute('data-m'); renderGrowth(); });
+    });
+    window.addEventListener('resize', function () { if (state.activeTab === 'portfolio') renderGrowth(); });
+  }
+
   function bootstrapData() {
     state.savedAnalyses = lsGet(STORAGE_KEYS.SAVED, []);
     state.portfolio = (lsGet(STORAGE_KEYS.PORTO, []) || []).map(function (p) {
@@ -7629,6 +8031,8 @@
     state.divHistory = lsGet(STORAGE_KEYS.DIV_HISTORY, []) || [];
     state.rdn = lsGet(STORAGE_KEYS.RDN, []) || [];
     state.settingsList = lsGet(STORAGE_KEYS.SETTINGS, []) || [];
+    state.snapshots = lsGet(STORAGE_KEYS.SNAPS, []) || [];
+    state.priceSeries = lsGet(STORAGE_KEYS.SERIES, {}) || {};
     if (!IS_GAS) state.bonds = lsGet(STORAGE_KEYS.BONDS, state.bonds || []) || [];
     loadUiPrefs();
 
@@ -7653,6 +8057,12 @@
             if (Array.isArray(res.capitalEntries)) { state.capitalEntries = res.capitalEntries; lsSet(STORAGE_KEYS.CAPITAL, state.capitalEntries); }
             if (Array.isArray(res.bondIncome)) { state.bondIncome = res.bondIncome; lsSet(STORAGE_KEYS.BOND_INCOME, state.bondIncome); }
             if (Array.isArray(res.dividendSchedule)) { state.dividendSchedule = res.dividendSchedule; lsSet(STORAGE_KEYS.DIV_SCHEDULE, state.dividendSchedule); }
+            if (Array.isArray(res.portfolioSnapshots)) {
+              var byDate = {};
+              res.portfolioSnapshots.concat(state.snapshots || []).forEach(function (sn) { if (sn && sn.date && (!byDate[sn.date] || String(sn.updatedAt || '') > String(byDate[sn.date].updatedAt || ''))) byDate[sn.date] = sn; });
+              state.snapshots = Object.keys(byDate).sort().map(function (k) { return byDate[k]; });
+              lsSet(STORAGE_KEYS.SNAPS, state.snapshots);
+            }
             if (Array.isArray(res.settings)) { state.settingsList = res.settings; lsSet(STORAGE_KEYS.SETTINGS, state.settingsList); }
             if (Array.isArray(res.rdnBalances)) { state.rdn = res.rdnBalances; lsSet(STORAGE_KEYS.RDN, state.rdn); }
             if (Array.isArray(res.dividendHistory)) { state.divHistory = res.dividendHistory; lsSet(STORAGE_KEYS.DIV_HISTORY, state.divHistory); }
@@ -8315,7 +8725,9 @@
     if (tabName === 'porto-dividend') renderPortfolioDividendTab();
     if (tabName === 'saved') renderSavedTab();
     if (tabName === 'live') renderLivePricesTable();
-    if (tabName === 'dashboard') { renderDashboard(); dashCountUp(); }
+    if (tabName === 'dashboard') { renderDashboard(); if (!pvIsOn()) dashCountUp(); }
+    if (tabName === 'portfolio') renderGrowth();
+    if (pvIsOn()) pvApply();
   }
 
   function updateCounts() {
@@ -9040,6 +9452,8 @@
   initRdnAndSearch();
   initDashboard();
   initPwa();
+  initPrivacy();
+  initGrowth();
   updateDerHint();
   bootstrapData();
   runCalculation();

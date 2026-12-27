@@ -1,5 +1,5 @@
 /* ValuasiPro service worker. Naikkan VERSION setiap kali file aplikasi diubah. */
-const VERSION = 'vp-v3.0.0';
+const VERSION = 'vp-v3.2.0';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './icons/favicon-32.png'];
 
 self.addEventListener('install', (e) => {
