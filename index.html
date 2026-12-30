@@ -1929,7 +1929,7 @@
             <div class="kpi-box"><div class="kpi-lbl">Total Modal</div><div class="kpi-val" id="cap-total-capital">Rp 0</div><div class="kpi-sub" id="cap-total-capital-sub">-</div></div>
             <div class="kpi-box blue"><div class="kpi-lbl">Total Aset Saat Ini</div><div class="kpi-val" id="cap-total-assets">Rp 0</div><div class="kpi-sub" id="cap-total-assets-sub">Saham + Obligasi</div></div>
             <div class="kpi-box" id="cap-gain-box"><div class="kpi-lbl">Hasil Nilai Aset (belum terealisasi)</div><div class="kpi-val" id="cap-value-gain">Rp 0</div><div class="kpi-sub" id="cap-value-gain-sub">-</div></div>
-            <div class="kpi-box green"><div class="kpi-lbl">Dividen Saham Cair (Neto)</div><div class="kpi-val" id="cap-div-cash">Rp 0</div><div class="kpi-sub" id="cap-div-cash-sub">-</div></div>
+            <div class="kpi-box green"><div class="kpi-lbl" id="tl-cap-div">Dividen Saham Cair (Neto)</div><div class="kpi-val" id="cap-div-cash">Rp 0</div><div class="kpi-sub" id="cap-div-cash-sub">-</div></div>
             <div class="kpi-box green"><div class="kpi-lbl">Kupon Obligasi Cair (Neto)</div><div class="kpi-val" id="cap-bond-cash">Rp 0</div><div class="kpi-sub" id="cap-bond-cash-sub">-</div></div>
             <div class="kpi-box" id="cap-return-box"><div class="kpi-lbl">Total Hasil</div><div class="kpi-val" id="cap-total-return">Rp 0</div><div class="kpi-sub" id="cap-total-return-sub">-</div></div>
           </div>
@@ -2181,7 +2181,7 @@
 
           <div class="kpi-grid-3">
             <div class="kpi-box green">
-              <div class="kpi-lbl">Est. Dividen / Tahun (Net)</div>
+              <div class="kpi-lbl" id="tl-pdiv-est">Est. Dividen / Tahun (Net)</div>
               <div class="kpi-val" id="pdiv-total-net">-</div>
               <div class="kpi-sub" id="pdiv-total-gross-sub">Gross: -</div>
             </div>
@@ -2299,6 +2299,7 @@
               <button type="button" class="btn btn-blue btn-xs" id="rdiv-add-btn">+ Catat Dividen Cair</button>
               <button type="button" class="btn btn-xs" id="rdiv-export-btn">Ekspor CSV</button>
               <button type="button" class="btn btn-xs" id="rdiv-import-btn">Impor dari Excel</button>
+              <button type="button" class="btn btn-xs" id="rdiv-zero-tax-btn" title="Ubah semua catatan: bruto = neto, pajak 0">Set semua tanpa pajak</button>
             </div>
           </div>
 
@@ -2311,7 +2312,7 @@
           <div id="rdiv-content" style="display:none;">
             <div class="kpi-grid-4">
               <div class="kpi-box green">
-                <div class="kpi-lbl">Total Dividen Cair (Neto)</div>
+                <div class="kpi-lbl" id="tl-rdiv-total">Total Dividen Cair (Neto)</div>
                 <div class="kpi-val" id="rdiv-kpi-total">-</div>
                 <div class="kpi-sub" id="rdiv-kpi-total-sub">-</div>
               </div>
@@ -2393,7 +2394,7 @@
           </div>
           <div class="kpi-grid-4">
             <div class="kpi-box blue"><div class="kpi-lbl">Saham Punya Riwayat</div><div class="kpi-val" id="hist-kpi-n">0</div><div class="kpi-sub" id="hist-kpi-n-sub"></div></div>
-            <div class="kpi-box green"><div class="kpi-lbl">Rata-rata Dividen Neto / Thn</div><div class="kpi-val" id="hist-kpi-avg">-</div><div class="kpi-sub">Jika lot Anda sekarang dipegang selama periode</div></div>
+            <div class="kpi-box green"><div class="kpi-lbl" id="tl-hist-avg">Rata-rata Dividen Neto / Thn</div><div class="kpi-val" id="hist-kpi-avg">-</div><div class="kpi-sub">Jika lot Anda sekarang dipegang selama periode</div></div>
             <div class="kpi-box"><div class="kpi-lbl">Saham Konsisten</div><div class="kpi-val" id="hist-kpi-cons">0</div><div class="kpi-sub" id="hist-kpi-cons-sub">Bayar dividen setiap tahun</div></div>
             <div class="kpi-box amber"><div class="kpi-lbl">Dividen Naik</div><div class="kpi-val" id="hist-kpi-up">0</div><div class="kpi-sub">DPS tahun terakhir &gt; tahun pertama</div></div>
           </div>
@@ -2869,7 +2870,7 @@
       </div>
       <div class="form-grid-2" style="margin-top:8px;">
         <div class="field"><label for="rdiv-tax">Pajak Dividen</label>
-          <select id="rdiv-tax"><option value="10">10% (PPh final)</option><option value="0">0%</option></select>
+          <select id="rdiv-tax"><option value="0">0% (reinvestasi / bebas pajak)</option><option value="10">10% (PPh final)</option></select>
         </div>
         <div class="field"><label for="rdiv-net-override">Neto Aktual di RDN (opsional)</label><input id="rdiv-net-override" type="number" min="0" step="1" placeholder="Isi bila beda dari hitungan" /></div>
       </div>
@@ -4429,8 +4430,10 @@
       var cost = shares * avgP;
       var val = shares * curP;
       var divNet = shares * effDps * taxMult;
+      var divGrossB = shares * effDps;
 
       map[k].count += 1;
+      map[k].divGross = (map[k].divGross || 0) + divGrossB;
       map[k].tickers[p.ticker] = true;
       map[k].cost += cost;
       map[k].val += val;
@@ -4453,9 +4456,9 @@
           val: s.val,
           pl: pl,
           plPct: s.cost > 0 ? (pl / s.cost * 100) : 0,
-          divNet: s.divNet,
-          divMonthly: s.divNet / 12,
-          yocNet: s.cost > 0 ? (s.divNet / s.cost * 100) : 0,
+          divNet: s.divGross || 0,
+          divMonthly: (s.divGross || 0) / 12,
+          yocNet: s.cost > 0 ? ((s.divGross || 0) / s.cost * 100) : 0,
           valPct: grandVal > 0 ? (s.val / grandVal * 100) : 0,
           divPct: grandDivNet > 0 ? (s.divNet / grandDivNet * 100) : 0
         };
@@ -4963,7 +4966,7 @@
       totalVal: totalVal,
       totalGross: totalGross,
       totalNet: totalNet,
-      totalMonthly: totalNet / 12,
+      totalMonthly: totalGross / 12,
       totalTax: totalTax,
       yocNet: totalCost > 0 ? (totalNet / totalCost * 100) : 0,
       yocGross: totalCost > 0 ? (totalGross / totalCost * 100) : 0,
@@ -4977,7 +4980,28 @@
     };
   }
 
+  function divTaxRate() { return Number(state.portoTaxRate) || 0; }
+  function divTaxMult() { return 1 - divTaxRate() / 100; }
+  function divNetWord() { return divTaxRate() > 0; }
+  function applyTaxLabels() {
+    var withTax = divNetWord();
+    var set = function (id, a, b) { var e = $(id); if (e) e.textContent = withTax ? a : b; };
+    withTax = true;
+    set('tl-pdiv-est', 'Est. Dividen / Tahun (Bruto)', '');
+    set('tl-rdiv-total', 'Total Dividen Cair (Bruto)', '');
+    set('tl-cap-div', 'Dividen Saham Cair (Bruto)', '');
+    set('tl-hist-avg', 'Rata-rata Dividen Bruto / Thn', '');
+    set('rdiv-kpi-ytd-lbl', 'Cair Tahun ' + new Date().getFullYear() + ' (Bruto)', '');
+    var th = {};
+    th['YoC (Net)'] = 'YoC (Bruto)'; th['Net / Thn'] = 'Net / Thn'; th['Net / Bln'] = 'Bruto / Bln'; th['Gross / Thn'] = 'Bruto / Thn'; th['Est. Neto / Thn'] = 'Est. Bruto / Thn'; th['Estimasi Neto'] = 'Estimasi Bruto';
+    document.querySelectorAll('#panel-porto-dividend th, #panel-porto-dividend h4, #panel-dividend-sched th, #dsch-table th').forEach(function (e) {
+      var t = e.textContent.trim();
+      if (th[t] && !e.getAttribute('data-gv')) { e.setAttribute('data-gv', '1'); e.textContent = th[t]; }
+    });
+  }
+
   function syncTaxTogglesUI() {
+    applyTaxLabels();
     var tStr = String(state.portoTaxRate || 0);
     document.querySelectorAll('#porto-tax-toggle button, #pdiv-tax-toggle button').forEach(function (b) {
       b.classList.toggle('active', b.getAttribute('data-tax') === tStr);
@@ -5066,14 +5090,14 @@
       $('pdiv-missing-text').textContent = data.missingDpsCount + ' dari ' + data.rows.length + ' posisi portofolio belum memiliki data DPS (> 0). Klik "Edit DPS" pada baris terkait agar estimasi lengkap.';
     }
 
-    $('pdiv-total-net').textContent = fmtCompactRupiah(data.totalNet);
-    $('pdiv-total-gross-sub').textContent = 'Gross: ' + fmtCompactRupiah(data.totalGross) + ' | Pajak: ' + fmtCompactRupiah(data.totalTax);
-    $('pdiv-monthly-net').textContent = fmtCompactRupiah(data.totalMonthly);
+    $('pdiv-total-net').textContent = fmtCompactRupiah(data.totalGross);
+    $('pdiv-total-gross-sub').textContent = 'Neto: ' + fmtCompactRupiah(data.totalNet) + ' | Pajak: ' + fmtCompactRupiah(data.totalTax);
+    $('pdiv-monthly-net').textContent = fmtCompactRupiah(data.totalGross / 12);
     $('pdiv-tax-sub').textContent = (data.taxRate === 0 ? 'Pajak 0% (reinvestasi)' : 'Pajak final ' + data.taxRate + '%') +
       (state.portoBrokerFilter !== 'ALL' ? ' • ' + state.portoBrokerFilter : '');
-    $('pdiv-yoc-net').textContent = fmtNum(data.yocNet, 2) + '%';
-    $('pdiv-yoc-sub').textContent = 'Gross: ' + fmtNum(data.yocGross, 2) + '% • Modal ' + fmtCompactRupiah(data.totalCost);
-    $('pdiv-mkt-yield').textContent = fmtNum(data.mktYieldNet, 2) + '%';
+    $('pdiv-yoc-net').textContent = fmtNum(data.yocGross, 2) + '%';
+    $('pdiv-yoc-sub').textContent = 'Neto: ' + fmtNum(data.yocNet, 2) + '% • Modal ' + fmtCompactRupiah(data.totalCost);
+    $('pdiv-mkt-yield').textContent = fmtNum(data.totalVal > 0 ? data.totalGross / data.totalVal * 100 : 0, 2) + '%';
     $('pdiv-mkt-val-sub').textContent = 'Nilai pasar: ' + fmtCompactRupiah(data.totalVal);
 
     var displayRows;
@@ -5126,7 +5150,7 @@
     var top = byDiv[0];
     if (top && top.divNet > 0) {
       $('pdiv-top-name').textContent = top.ticker + (!top.isMerged && hasMultiBroker && state.portoBrokerFilter === 'ALL' ? ' · ' + top.broker : '') + ' (' + fmtNum(top.sharePct, 1) + '%)';
-      $('pdiv-top-sub').textContent = fmtCompactRupiah(top.divNet) + '/thn • ' + fmtCompactRupiah(top.divMonthly) + '/bln';
+      $('pdiv-top-sub').textContent = fmtCompactRupiah(top.divGross) + '/thn • ' + fmtCompactRupiah(top.divGross / 12) + '/bln';
     } else {
       $('pdiv-top-name').textContent = '-';
       $('pdiv-top-sub').textContent = 'Isi DPS untuk melihat kontributor';
@@ -5148,11 +5172,11 @@
       : (targetMonthly > 0 ? 'Target tercapai!' : '-');
     $('pdiv-target-bar').style.width = pct.toFixed(1) + '%';
     if (gapAnnual > 0 && data.mktYieldNet > 0) {
-      var capByMkt = gapAnnual / (data.mktYieldNet / 100);
-      var capByYoc = data.yocNet > 0 ? (gapAnnual / (data.yocNet / 100)) : 0;
+      var capByMkt = gapAnnual / (data.mktYieldNet / divTaxMult() / 100);
+      var capByYoc = data.yocGross > 0 ? (gapAnnual / (data.yocGross / 100)) : 0;
       $('pdiv-target-capital-hint').textContent =
-        'Estimasi tambahan modal yang dibutuhkan: ± ' + fmtCompactRupiah(capByMkt) + ' (yield pasar ' + fmtNum(data.mktYieldNet, 2) + '%)' +
-        (capByYoc > 0 ? ' atau ± ' + fmtCompactRupiah(capByYoc) + ' (YoC ' + fmtNum(data.yocNet, 2) + '%).' : '.');
+        'Estimasi tambahan modal yang dibutuhkan: ± ' + fmtCompactRupiah(capByMkt) + ' (yield pasar ' + fmtNum(data.mktYieldNet / divTaxMult(), 2) + '%)' +
+        (capByYoc > 0 ? ' atau ± ' + fmtCompactRupiah(capByYoc) + ' (YoC ' + fmtNum(data.yocGross, 2) + '%).' : '.');
     } else if (gapAnnual <= 0 && targetMonthly > 0) {
       $('pdiv-target-capital-hint').textContent = 'Estimasi dividen bulanan sudah melewati target saat ini.';
     } else {
@@ -5161,11 +5185,11 @@
 
     var contribTitle = $('pdiv-contrib-title');
     if (contribTitle) {
-      contribTitle.textContent = (isMerged ? 'Kontribusi Dividen per Saham' : 'Kontribusi Dividen per Posisi Broker') + ' (Net / Thn)';
+      contribTitle.textContent = (isMerged ? 'Kontribusi Dividen per Saham' : 'Kontribusi Dividen per Posisi Broker') + ' (Bruto / Thn)';
     }
-    var maxBar = Math.max(1, byDiv.length ? byDiv[0].divNet : 1);
+    var maxBar = Math.max(1, byDiv.length ? byDiv[0].divGross : 1);
     $('pdiv-contrib-bars').innerHTML = byDiv.map(function (r, idx) {
-      var wPct = data.totalNet > 0 ? (r.divNet / maxBar * 100) : 0;
+      var wPct = data.totalNet > 0 ? (r.divGross / maxBar * 100) : 0;
       var col = !r.isMerged && hasMultiBroker ? getBrokerStyle(r.broker).bar : DONUT_COLORS[idx % DONUT_COLORS.length];
       var extraLbl = r.isMerged
         ? (' <span class="muted">(' + r.brokers.length + ' broker)</span>')
@@ -5173,7 +5197,7 @@
       return '<div class="div-bar-item">' +
         '<div class="div-bar-head">' +
           '<span style="display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap;"><strong>' + escapeHtml(r.ticker) + '</strong>' + extraLbl + ' <span class="muted">' + fmtNum(r.sharePct, 1) + '%</span></span>' +
-          '<span><strong>' + fmtCompactRupiah(r.divNet) + '</strong> <span class="muted">/thn</span></span>' +
+          '<span><strong>' + fmtCompactRupiah(r.divGross) + '</strong> <span class="muted">/thn</span></span>' +
         '</div>' +
         '<div class="div-bar-track"><div class="div-bar-fill" style="width:' + wPct.toFixed(1) + '%;background:' + col + ';"></div></div>' +
       '</div>';
@@ -5181,7 +5205,7 @@
 
     var growthVal = parseFloat($('pdiv-growth-rate').value);
     state.pdivGrowth = isFinite(growthVal) ? growthVal : 5;
-    renderPdivProjectionSvg(data.totalNet, state.pdivGrowth);
+    renderPdivProjectionSvg(data.totalGross, state.pdivGrowth);
 
     var q = ($('pdiv-search').value || '').toLowerCase().trim();
     var sortBy = $('pdiv-sort').value || 'divNet';
@@ -5212,12 +5236,12 @@
           '<td class="num"><strong>' + r.lots.toLocaleString('id-ID') + '</strong><div class="small-sub">' + r.shares.toLocaleString('id-ID') + ' lbr</div></td>' +
           '<td class="num">' + fmtCompactRupiah(r.cost) + '<div class="small-sub">Pasar: ' + fmtCompactRupiah(r.val) + '</div></td>' +
           '<td class="num"><strong>' + fmtRupiah(r.effDps) + '</strong><div><span class="src-pill ' + r.dpsSourceCls + '">' + escapeHtml(r.dpsSource) + '</span></div></td>' +
-          '<td class="num pos">' + fmtNum(r.yocNet, 2) + '%</td>' +
-          '<td class="num">' + fmtNum(r.mktYieldNet, 2) + '%</td>' +
-          '<td class="num">' + fmtRupiah(r.divGross) + '</td>' +
+          '<td class="num pos">' + fmtNum(r.yocGross, 2) + '%</td>' +
+          '<td class="num">' + fmtNum(r.mktYieldNet / divTaxMult(), 2) + '%</td>' +
+          '<td class="num pos"><strong>' + fmtRupiah(r.divGross) + '</strong></td>' +
           '<td class="num muted">' + fmtRupiah(r.taxAmt) + '</td>' +
-          '<td class="num pos"><strong>' + fmtRupiah(r.divNet) + '</strong></td>' +
-          '<td class="num">' + fmtRupiah(r.divMonthly) + '</td>' +
+          '<td class="num muted">' + fmtRupiah(r.divNet) + '</td>' +
+          '<td class="num">' + fmtRupiah(r.divGross / 12) + '</td>' +
           '<td class="num">' + fmtNum(r.sharePct, 1) + '%<span class="porsi-mini"><span style="width:' + Math.min(100, r.sharePct).toFixed(1) + '%;"></span></span></td>' +
           '<td style="white-space:nowrap;">' +
             '<button type="button" class="btn btn-xs" data-pdiv-analyze="' + escapeHtml(r.ticker) + '">Analisis</button> ' +
@@ -5231,12 +5255,12 @@
         '<td class="num"><strong>' + p.lots.toLocaleString('id-ID') + '</strong><div class="small-sub">' + r.shares.toLocaleString('id-ID') + ' lbr</div></td>' +
         '<td class="num">' + fmtCompactRupiah(r.cost) + '<div class="small-sub">Pasar: ' + fmtCompactRupiah(r.val) + '</div></td>' +
         '<td class="num"><strong>' + fmtRupiah(r.effDps) + '</strong><div><span class="src-pill ' + r.dpsSourceCls + '">' + escapeHtml(r.dpsSource) + '</span></div></td>' +
-        '<td class="num pos">' + fmtNum(r.yocNet, 2) + '%</td>' +
-        '<td class="num">' + fmtNum(r.mktYieldNet, 2) + '%</td>' +
-        '<td class="num">' + fmtRupiah(r.divGross) + '</td>' +
+        '<td class="num pos">' + fmtNum(r.yocGross, 2) + '%</td>' +
+        '<td class="num">' + fmtNum(r.mktYieldNet / divTaxMult(), 2) + '%</td>' +
+        '<td class="num pos"><strong>' + fmtRupiah(r.divGross) + '</strong></td>' +
         '<td class="num muted">' + fmtRupiah(r.taxAmt) + '</td>' +
-        '<td class="num pos"><strong>' + fmtRupiah(r.divNet) + '</strong></td>' +
-        '<td class="num">' + fmtRupiah(r.divMonthly) + '</td>' +
+        '<td class="num muted">' + fmtRupiah(r.divNet) + '</td>' +
+        '<td class="num">' + fmtRupiah(r.divGross / 12) + '</td>' +
         '<td class="num">' + fmtNum(r.sharePct, 1) + '%<span class="porsi-mini"><span style="width:' + Math.min(100, r.sharePct).toFixed(1) + '%;"></span></span></td>' +
         '<td style="white-space:nowrap;">' +
           '<button type="button" class="btn btn-xs" data-pdiv-analyze="' + escapeHtml(p.ticker) + '" data-pdiv-id="' + escapeHtml(p.id) + '">Analisis</button> ' +
@@ -5853,12 +5877,12 @@
     var monthsWithPay = {};
     ytd.forEach(function (r) { monthsWithPay[String(r.date).slice(0, 7)] = true; });
 
-    $('rdiv-kpi-total').textContent = fmtCompactRupiah(totalNet);
-    $('rdiv-kpi-total-sub').textContent = scoped.length + ' pencairan • Bruto ' + fmtCompactRupiah(totalGross) + ' • Pajak ' + fmtCompactRupiah(totalTax);
-    $('rdiv-kpi-ytd-lbl').textContent = 'Cair Tahun ' + curYear + ' (Neto)';
-    $('rdiv-kpi-ytd').textContent = fmtCompactRupiah(ytdNet);
-    $('rdiv-kpi-ytd-sub').textContent = ytd.length + ' pencairan di ' + Object.keys(monthsWithPay).length + ' bulan';
-    $('rdiv-kpi-avg').textContent = fmtCompactRupiah(ytdNet / curMonth);
+    $('rdiv-kpi-total').textContent = fmtCompactRupiah(totalGross);
+    $('rdiv-kpi-total-sub').textContent = scoped.length + ' pencairan • Neto ' + fmtCompactRupiah(totalNet) + ' • Pajak ' + fmtCompactRupiah(totalTax);
+    applyTaxLabels();
+    $('rdiv-kpi-ytd').textContent = fmtCompactRupiah(ytdGross);
+    $('rdiv-kpi-ytd-sub').textContent = ytd.length + ' pencairan di ' + Object.keys(monthsWithPay).length + ' bulan • Neto ' + fmtCompactRupiah(ytdNet);
+    $('rdiv-kpi-avg').textContent = fmtCompactRupiah(ytdGross / curMonth);
     $('rdiv-kpi-avg-sub').textContent = 'Rata-rata ' + curMonth + ' bulan berjalan ' + curYear;
 
     var pfItems = state.portfolio.filter(function (p) { return state.rdivBroker === 'ALL' || brokerKey(p.broker) === brokerKey(state.rdivBroker); });
@@ -5985,7 +6009,7 @@
     $('rdiv-broker').value = it ? normalizeBroker(it.broker) : (state.rdivBroker !== 'ALL' ? state.rdivBroker : (getPortfolioBrokers()[0] || 'Utama'));
     $('rdiv-lots').value = it ? it.lots : '';
     $('rdiv-dps').value = it ? it.dps : '';
-    $('rdiv-tax').value = it ? String(it.taxRate === 0 ? 0 : 10) : '10';
+    $('rdiv-tax').value = it ? String(it.taxRate === 0 ? 0 : 10) : String(divTaxRate());
     $('rdiv-net-override').value = (it && it.netManual) ? it.net : '';
     $('rdiv-notes').value = it ? (it.notes || '') : '';
     state.rdivAuto = { lots: !it, dps: !it };
@@ -6090,6 +6114,7 @@
 
   function renderAssetPerformance() {
     if (!$('cap-total-capital')) return;
+    applyTaxLabels();
     var a = computeAssetPerformance();
 
     document.querySelectorAll('#cap-mode-toggle button').forEach(function (b) {
@@ -6114,8 +6139,9 @@
     $('cap-value-gain').className = 'kpi-val ' + signCls(a.valueGain);
     $('cap-value-gain-sub').textContent = a.valuePct !== null ? (pctTxt(a.valuePct) + ' dari modal') : 'Isi modal untuk melihat persentase';
     $('cap-gain-box').className = 'kpi-box ' + (a.valueGain >= 0 ? 'green' : 'red');
-    $('cap-div-cash').textContent = fmtRupiah(a.divCash);
-    $('cap-div-cash-sub').textContent = (state.dividendReceipts.length) + ' pencairan tercatat' + (a.cashApplied ? '' : ' \u2022 sudah dibelikan saham lagi (termasuk di Total Aset)');
+    var divGrossAll = sumBy(state.dividendReceipts || [], function (r) { return Number(r.gross) > 0 ? r.gross : r.net; });
+    $('cap-div-cash').textContent = fmtRupiah(divGrossAll);
+    $('cap-div-cash-sub').textContent = (state.dividendReceipts.length) + ' pencairan tercatat' + (Math.round(divGrossAll) !== Math.round(a.divCash) ? ' • neto ' + fmtCompactRupiah(a.divCash) : '') + (a.cashApplied ? '' : ' \u2022 sudah dibelikan saham lagi (termasuk di Total Aset)');
     $('cap-bond-cash').textContent = fmtRupiah(a.bondCash);
     $('cap-bond-cash-sub').textContent = (state.bondIncome.length) + ' pencairan tercatat';
     $('cap-total-return').textContent = signTxt(a.totalReturn);
@@ -6645,7 +6671,7 @@
   function dschEstimate(it) {
     var lots = heldLotsFor(it.ticker);
     var gross = Math.round(lots * 100 * (Number(it.dps) || 0));
-    return { lots: lots, gross: gross, net: Math.round(gross * 0.9) };
+    return { lots: lots, gross: gross, net: Math.round(gross * divTaxMult()) };
   }
   function dschSortKey(it) { return it.payDate || it.exDate || it.cumDate || '9999-12-31'; }
 
@@ -6700,7 +6726,7 @@
       var gross = Math.round(lots * 100 * dps);
       out.push({
         ticker: r.ticker, type: r.type || 'Final', lastDate: r.date, payDate: payNext,
-        cumDate: addDaysISO(payNext, -gap), gapAssumed: !oldSch, dps: dps, lots: lots, net: Math.round(gross * 0.9),
+        cumDate: addDaysISO(payNext, -gap), gapAssumed: !oldSch, dps: dps, lots: lots, net: Math.round(gross * divTaxMult()),
         source: 'Realisasi', owned: lots > 0
       });
     });
@@ -6731,8 +6757,8 @@
         var gross = Math.round(lots * 100 * (Number(ev.dps) || 0));
         out.push({
           ticker: h.ticker, type: '', lastDate: ev.exDate, lastIsEx: true, payDate: pay, cumDate: cum, gapAssumed: false,
-          dps: Number(ev.dps) || 0, lots: lots, owned: lots > 0, net: Math.round(gross * 0.9), source: 'Yahoo',
-          perLotNet: Math.round((Number(ev.dps) || 0) * 100 * 0.9),
+          dps: Number(ev.dps) || 0, lots: lots, owned: lots > 0, net: Math.round(gross * divTaxMult()), source: 'Yahoo',
+          perLotNet: Math.round((Number(ev.dps) || 0) * 100 * divTaxMult()),
           scheduled: ev.exDate >= today
         });
       });
@@ -6787,14 +6813,14 @@
 
     var list = state.dschFilter === 'past' ? past : (state.dschFilter === 'all' ? all.slice().sort(function (a, b) { return dschSortKey(a).localeCompare(dschSortKey(b)); }) : upcoming);
     var heldUpcoming = upcoming.filter(function (it) { return held[it.ticker]; });
-    var estNet = sumBy(heldUpcoming, function (it) { return dschEstimate(it).net; });
+    var estNet = sumBy(heldUpcoming, function (it) { return dschEstimate(it).gross; });
     var next = heldUpcoming.filter(function (it) { return it.payDate && daysFromToday(it.payDate) >= 0; })[0] || null;
     var buyNow = heldUpcoming.filter(function (it) { var c = daysFromToday(it.cumDate); return c !== null && c >= 0 && c <= 14; }).length;
 
     $('dsch-kpi-count').textContent = String(upcoming.length);
     $('dsch-kpi-count-sub').textContent = heldUpcoming.length + ' di antaranya saham yang Anda miliki';
     $('dsch-kpi-est').textContent = fmtCompactRupiah(estNet);
-    $('dsch-kpi-est-sub').textContent = 'Neto (pajak 10%) dari lot saat ini';
+    $('dsch-kpi-est-sub').textContent = ('Bruto dari lot saat ini' + (divNetWord() ? ' (neto pajak ' + divTaxRate() + '%)' : ''));
     $('dsch-kpi-next').textContent = next ? (next.ticker + ' • ' + fmtDateId(next.payDate)) : '-';
     $('dsch-kpi-next-sub').textContent = next ? countdownTxt(daysFromToday(next.payDate)) : 'Belum ada tanggal pembayaran terjadwal';
     $('dsch-kpi-cum').textContent = String(buyNow);
@@ -6826,7 +6852,7 @@
         '<td>' + escapeHtml(fmtDateId(it.recDate)) + '</td>' +
         '<td>' + escapeHtml(fmtDateId(it.payDate)) + (it.payDate && ph !== 'past' ? '<div class="small-sub">' + countdownTxt(daysFromToday(it.payDate)) + '</div>' : '') + '</td>' +
         '<td class="num">' + (Number(it.dps) > 0 ? fmtRupiah(it.dps) : '<span class="muted">-</span>') + '</td>' +
-        '<td class="num">' + (e.lots > 0 ? ('<strong>' + e.lots.toLocaleString('id-ID') + '</strong> lot<div class="small-sub">Neto ~' + fmtCompactRupiah(e.net) + '</div>') : '<span class="muted">tidak dimiliki</span>') + '</td>' +
+        '<td class="num">' + (e.lots > 0 ? ('<strong>' + e.lots.toLocaleString('id-ID') + '</strong> lot<div class="small-sub">Bruto ~' + fmtCompactRupiah(e.gross) + '</div>') : '<span class="muted">tidak dimiliki</span>') + '</td>' +
         '<td>' + phaseBadge[ph] + (rec ? '<div class="small-sub">sudah dicatat</div>' : '') + (it.notes ? '<div class="small-sub">' + escapeHtml(it.notes) + '</div>' : '') + '</td>' +
         '<td style="white-space:nowrap;">' + action + '</td></tr>';
     }).join('') || '<tr><td colspan="9" class="muted" style="text-align:center;padding:20px;">Belum ada jadwal pada filter ini. Klik <strong>+ Tambah Jadwal</strong>.</td></tr>';
@@ -6921,12 +6947,12 @@
         '<td>' + consBadge + '</td>' +
         '<td class="num">' + (yAvg === null ? '-' : fmtNum(yAvg, 2) + '%') + '</td>' +
         '<td class="num">' + (yoc === null ? '-' : fmtNum(yoc, 2) + '%') + '</td>' +
-        '<td class="num pos">' + (r.lots > 0 ? fmtCompactRupiah(est) : '<span class="muted">-</span>') + '</td></tr>';
+        '<td class="num pos">' + (r.lots > 0 ? fmtCompactRupiah(est / taxMult) : '<span class="muted">-</span>') + '</td></tr>';
     }).join('') || '<tr><td colspan="' + (yrs.length + 7) + '" class="muted" style="text-align:center;padding:16px;">Belum ada saham di portofolio atau Analisis Tersimpan.</td></tr>';
-    $('hist-tfoot').innerHTML = withHist.length ? '<tr><td>Dividen neto jika lot sekarang</td>' + totByYear.map(function (v) { return '<td class="num">' + fmtCompactRupiah(v) + '</td>'; }).join('') + '<td colspan="6"></td></tr>' : '';
+    $('hist-tfoot').innerHTML = withHist.length ? '<tr><td>Dividen bruto jika lot sekarang</td>' + totByYear.map(function (v) { return '<td class="num">' + fmtCompactRupiah(v / taxMult) + '</td>'; }).join('') + '<td colspan="6"></td></tr>' : '';
     $('hist-kpi-n').textContent = withHist.length;
     $('hist-kpi-n-sub').textContent = 'dari ' + rows.length + ' saham';
-    $('hist-kpi-avg').textContent = estTotal > 0 ? fmtCompactRupiah(estTotal) : '-';
+    $('hist-kpi-avg').textContent = estTotal > 0 ? fmtCompactRupiah(estTotal / taxMult) : '-';
     $('hist-kpi-cons').textContent = cons;
     $('hist-kpi-up').textContent = up;
     var oldest = withHist.reduce(function (m, r) { return Math.min(m, r.st.from); }, 9999);
@@ -7005,7 +7031,7 @@
     var lots = heldLotsFor(t);
     var gross = Math.round(lots * 100 * dps);
     $('dsch-preview').innerHTML = lots > 0
-      ? ('Anda memiliki <strong>' + lots.toLocaleString('id-ID') + ' lot</strong> ' + escapeHtml(t) + '. Estimasi bruto <strong>' + fmtRupiah(gross) + '</strong>, neto (pajak 10%) <strong>' + fmtRupiah(Math.round(gross * 0.9)) + '</strong>.')
+      ? ('Anda memiliki <strong>' + lots.toLocaleString('id-ID') + ' lot</strong> ' + escapeHtml(t) + '. Estimasi bruto <strong>' + fmtRupiah(gross) + '</strong>, neto (pajak ' + divTaxRate() + '%) <strong>' + fmtRupiah(Math.round(gross * 0.9)) + '</strong>.')
       : 'Saham ini tidak ada di portofolio, jadwal tetap disimpan sebagai pantauan.';
   }
 
@@ -7401,12 +7427,12 @@
     var realized = a.cash;
     cost = a.capital;
     var curYear = String(new Date().getFullYear());
-    var rcvYtd = sumBy((state.dividendReceipts || []).filter(function (r) { return yearOf(r.date) === curYear; }), function (r) { return r.net; }) +
+    var rcvYtd = sumBy((state.dividendReceipts || []).filter(function (r) { return yearOf(r.date) === curYear; }), function (r) { return Number(r.gross) > 0 ? r.gross : r.net; }) +
       sumBy((state.bondIncome || []).filter(function (r) { return yearOf(r.date) === curYear; }), function (r) { return r.net; });
-    var passiveYr = pf.totalNet + bondNetYr;
+    var passiveYr = pf.totalGross + bondNetYr;
     return {
       a: a, pf: pf, invested: invested, cost: cost, total: total, floating: floating, realized: realized,
-      totalReturn: a.totalReturn, bondNetYr: bondNetYr, divNetYr: pf.totalNet, passiveYr: passiveYr,
+      totalReturn: a.totalReturn, bondNetYr: bondNetYr, divNetYr: pf.totalGross, passiveYr: passiveYr,
       yld: invested > 0 ? passiveYr / invested * 100 : 0,
       yoc: (a.stockCost + a.bondCost) > 0 ? passiveYr / (a.stockCost + a.bondCost) * 100 : 0,
       rcvYtd: rcvYtd
@@ -7430,12 +7456,12 @@
   }
 
   function dashMonthly(d) {
-    var taxMult = 1 - ((state.portoTaxRate || 0) / 100);
+    var taxMult = 1;
     var byT = {};
     d.pf.rows.forEach(function (r) {
       var t = r.p.ticker;
       if (!byT[t]) byT[t] = { ticker: t, annual: 0, w: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], pay: {} };
-      byT[t].annual += r.divNet;
+      byT[t].annual += r.divGross;
     });
     function addW(t, payDate, dps) {
       if (!byT[t] || !payDate || !(dps > 0)) return;
@@ -7498,7 +7524,7 @@
   }
 
   function dashUpcoming() {
-    var taxMult = 1 - ((state.portoTaxRate || 0) / 100);
+    var taxMult = 1;
     var today = todayISO();
     var items = [];
     (state.dividendSchedule || []).forEach(function (it) {
@@ -7632,7 +7658,7 @@
     $('dash-passive-chip').style.display = chip ? 'inline-flex' : 'none';
     var pr = d.passiveYr > 0 ? d.rcvYtd / d.passiveYr * 100 : 0;
     $('dash-passive-fill').style.width = Math.min(100, pr).toFixed(1) + '%';
-    $('dash-passive-left').innerHTML = 'Estimasi per ' + (per === 'day' ? 'hari' : (per === 'month' ? 'bulan' : 'tahun')) + ' &bull; pajak ' + (state.portoTaxRate || 0) + '%';
+    $('dash-passive-left').innerHTML = 'Estimasi per ' + (per === 'day' ? 'hari' : (per === 'month' ? 'bulan' : 'tahun')) + ' &bull; bruto';
     $('dash-passive-right').innerHTML = 'Diterima thn ini <b>' + fmtCompactRupiah(d.rcvYtd) + '</b>' + (d.passiveYr > 0 ? ' (' + fmtNum(pr, 0) + '%)' : '');
 
     // Stat cards
@@ -8226,16 +8252,16 @@
       if (!(lots > 0) && hold) lots = hold.lots;
       var netManual = false;
       if (net > 0) netManual = true;
-      else if (gross > 0) net = gross - (tax > 0 ? tax : gross * 0.1);
-      else if (lots > 0 && dps > 0) net = lots * 100 * dps * 0.9;
+      else if (gross > 0) net = gross - (tax > 0 ? tax : gross * divTaxRate() / 100);
+      else if (lots > 0 && dps > 0) net = lots * 100 * dps * divTaxMult();
       if (!(net > 0)) { bad++; continue; }
-      if (!(gross > 0)) gross = (lots > 0 && dps > 0) ? lots * 100 * dps : Math.round(net / 0.9);
+      if (!(gross > 0)) gross = (lots > 0 && dps > 0) ? lots * 100 * dps : Math.round(net / divTaxMult());
       if (!(tax >= 0)) tax = Math.max(0, gross - net);
       if (!(dps > 0) && lots > 0) dps = Math.round(gross / (lots * 100) * 100) / 100;
       var typ = String(g('type') || '').trim();
       rows.push({
         id: newId('rdv'), date: date, ticker: tk, broker: normalizeBroker(g('broker') || defB), lots: lots > 0 ? lots : 0, dps: dps > 0 ? dps : 0,
-        taxRate: gross > 0 ? Math.round(tax / gross * 100) : 10, gross: Math.round(gross), tax: Math.round(tax), net: Math.round(net), netManual: netManual,
+        taxRate: gross > 0 ? Math.round(tax / gross * 100) : divTaxRate(), gross: Math.round(gross), tax: Math.round(tax), net: Math.round(net), netManual: netManual,
         type: /interim/i.test(typ) ? 'Interim' : (/final/i.test(typ) ? 'Final' : (typ ? 'Lainnya' : 'Final')),
         notes: String(g('notes') || '').trim(), updatedAt: new Date().toISOString()
       });
@@ -8293,7 +8319,29 @@
     sc.onerror = function () { showToast('Pustaka Excel gagal dimuat. Simpan file sebagai CSV, atau salin-tempel tabelnya.', 'warn'); };
     document.head.appendChild(sc);
   }
+  function rdivZeroTax() {
+    var list = (state.dividendReceipts || []).filter(function (r) { return (Number(r.tax) || 0) > 0 || (Number(r.gross) || 0) !== (Number(r.net) || 0); });
+    if (!list.length) { showToast('Semua catatan sudah tanpa pajak.'); return; }
+    askConfirm('Set semua tanpa pajak', list.length + ' catatan dividen akan diubah: bruto = neto, pajak Rp 0. Jumlah neto yang diterima tidak berubah. Lanjutkan?', function () {
+      list.forEach(function (r) { r.gross = Math.round(r.net); r.tax = 0; r.taxRate = 0; r.netManual = true; r.updatedAt = new Date().toISOString(); });
+      lsSet(STORAGE_KEYS.DIV_RECEIPTS, state.dividendReceipts);
+      if (IS_GAS) {
+        for (var i = 0; i < list.length; i += 80) {
+          (function (ch) {
+            var perItem = function () { ch.forEach(function (it) { try { google.script.run.withFailureHandler(function () {}).saveDividendReceipt(it); } catch (e) {} }); };
+            try {
+              var run = google.script.run.withFailureHandler(perItem);
+              if (typeof run.saveDividendReceiptsBulk === 'function') run.saveDividendReceiptsBulk(ch); else perItem();
+            } catch (e) { perItem(); }
+          })(list.slice(i, i + 80));
+        }
+      }
+      renderRealizedDividends(); renderAssetPerformance();
+      showToast(list.length + ' catatan diubah menjadi tanpa pajak.');
+    });
+  }
   function initRdimp() {
+    if ($('rdiv-zero-tax-btn')) $('rdiv-zero-tax-btn').addEventListener('click', rdivZeroTax);
     ['rdiv-import-btn', 'rdiv-empty-import-btn'].forEach(function (id) { if ($(id)) $(id).addEventListener('click', rdimpOpen); });
     $('rdimp-parse-btn').addEventListener('click', function () { rdimpParse(rdParseText($('rdimp-text').value)); });
     $('rdimp-text').addEventListener('paste', function () { setTimeout(function () { rdimpParse(rdParseText($('rdimp-text').value)); }, 50); });
@@ -8332,16 +8380,18 @@
     var price = (lp && Number(lp.price) > 0) ? Number(lp.price) : (Number(p0.currentPrice) || Number(p0.avgPrice) || 0);
     var val = lots * 100 * price;
     var rc = (state.dividendReceipts || []).filter(function (r) { return r.ticker === t; });
-    var recv = sumBy(rc, function (r) { return r.net; });
+    var recvNet = sumBy(rc, function (r) { return r.net; });
+    var gOf = function (r) { return Number(r.gross) > 0 ? Number(r.gross) : Number(r.net); };
+    var recv = sumBy(rc, gOf);
     var lim = new Date(); lim.setFullYear(lim.getFullYear() - 1);
     var limISO = lim.getFullYear() + '-' + pad2(lim.getMonth() + 1) + '-' + pad2(lim.getDate());
-    var ttm = sumBy(rc.filter(function (r) { return String(r.date) >= limISO; }), function (r) { return r.net; });
+    var ttm = sumBy(rc.filter(function (r) { return String(r.date) >= limISO; }), gOf);
     var est = false;
-    if (!(ttm > 0)) { ttm = lots * 100 * (Number(p0.dps) || 0) * (1 - (state.portoTaxRate || 10) / 100); est = ttm > 0; }
+    if (!(ttm > 0)) { ttm = lots * 100 * (Number(p0.dps) || 0); est = ttm > 0; }
     var pl = val - cost;
     return { t: t, name: p0.name || p0.sector || '', lots: lots, cost: cost, price: price, val: val, recv: recv, nRecv: rc.length, ttm: ttm, est: est,
       yoc: cost > 0 ? ttm / cost * 100 : 0, dy: val > 0 ? ttm / val * 100 : 0, pl: pl, plPct: cost > 0 ? pl / cost * 100 : 0,
-      tot: pl + recv, totPct: cost > 0 ? (pl + recv) / cost * 100 : 0 };
+      tot: pl + recvNet, totPct: cost > 0 ? (pl + recvNet) / cost * 100 : 0 };
   }
   function scProject(d, g) {
     var no = [], dr = [], shares = d.lots * 100, dps0 = shares > 0 ? d.ttm / shares : 0;
@@ -8370,7 +8420,7 @@
     $('sc-body').innerHTML = '<div class="sc-card">' +
       '<div class="sc-head"><div><div class="sc-tk">' + escapeHtml(d.t) + '</div><div class="sc-nm">' + escapeHtml(d.name) + ' &middot; ' + d.lots.toLocaleString('id-ID') + ' lot</div></div><div class="sc-nm">ValuasiPro</div></div>' +
       '<div class="sc-grid">' +
-        tile('Harga saat ini', fmtRupiah(d.price)) + tile('Invested', fmtRupiah(d.cost)) + tile('Dividen / tahun (TTM)', fmtRupiah(d.ttm), d.est ? 'estimasi dari DPS' : 'neto, 12 bulan terakhir', 'pos') +
+        tile('Harga saat ini', fmtRupiah(d.price)) + tile('Invested', fmtRupiah(d.cost)) + tile('Dividen / tahun (TTM)', fmtRupiah(d.ttm), d.est ? 'estimasi dari DPS (bruto)' : 'bruto, 12 bulan terakhir', 'pos') +
         '<div class="sc-hero"><div class="l">YIELD ON COST</div><div class="v">' + fmtNum(d.yoc, 2) + '%</div></div>' +
         tile('DIVIDEND YIELD', fmtNum(d.dy, 2) + '%', '', 'sc-big') +
         tile('Dividen diterima', fmtRupiah(d.recv), d.nRecv + ' pencairan') +
@@ -8538,6 +8588,7 @@
     state.rdn = lsGet(STORAGE_KEYS.RDN, []) || [];
     state.settingsList = lsGet(STORAGE_KEYS.SETTINGS, []) || [];
     state.snapshots = lsGet(STORAGE_KEYS.SNAPS, []) || [];
+    var dtx = lsGet('valuasipro_divtax_v1', null); if (dtx === 0 || dtx === 10) state.portoTaxRate = dtx;
     state.sellTrades = lsGet(STORAGE_KEYS.SELLS, []) || [];
     state.priceSeries = lsGet(STORAGE_KEYS.SERIES, {}) || {};
     if (!IS_GAS) state.bonds = lsGet(STORAGE_KEYS.BONDS, state.bonds || []) || [];
@@ -9598,7 +9649,9 @@
     document.querySelectorAll('#porto-tax-toggle button, #pdiv-tax-toggle button').forEach(function (b) {
       b.addEventListener('click', function () {
         state.portoTaxRate = parseInt(b.getAttribute('data-tax'), 10) || 0;
+        try { lsSet('valuasipro_divtax_v1', state.portoTaxRate); } catch (e) {}
         syncTaxTogglesUI();
+        try { renderRealizedDividends(); renderAssetPerformance(); renderDividendSchedule(); } catch (e) {}
         renderPortfolioTab();
         renderPortfolioDividendTab();
       });
