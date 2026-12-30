@@ -2298,13 +2298,14 @@
               <select id="rdiv-broker-filter" style="padding:5px 9px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;"></select>
               <button type="button" class="btn btn-blue btn-xs" id="rdiv-add-btn">+ Catat Dividen Cair</button>
               <button type="button" class="btn btn-xs" id="rdiv-export-btn">Ekspor CSV</button>
+              <button type="button" class="btn btn-xs" id="rdiv-import-btn">Impor dari Excel</button>
             </div>
           </div>
 
           <div id="rdiv-empty" class="empty-state">
             <h4>Belum Ada Dividen yang Dicatat</h4>
             <p>Setiap kali dividen cair, catat tanggal, saham, jumlah lot, dan DPS-nya. Rekap per tahun, per saham, dan perbandingan dengan estimasi akan dihitung otomatis.</p>
-            <button type="button" class="btn btn-blue btn-sm" id="rdiv-empty-add-btn">+ Catat Dividen Cair Pertama</button>
+            <button type="button" class="btn btn-blue btn-sm" id="rdiv-empty-add-btn">+ Catat Dividen Cair Pertama</button> <button type="button" class="btn btn-sm" id="rdiv-empty-import-btn">Impor dari Excel</button>
           </div>
 
           <div id="rdiv-content" style="display:none;">
@@ -2833,6 +2834,20 @@
 </div>
 
 <!-- MODAL: CATAT DIVIDEN CAIR -->
+<div class="modal-backdrop" id="modal-rdimp">
+  <div class="modal">
+    <div class="modal-head"><h3>Impor Riwayat Dividen Cair</h3><button type="button" class="modal-close" data-close-modal="modal-rdimp">&times;</button></div>
+    <div class="modal-body">
+      <p style="font-size:12.5px;margin:0 0 8px;">Pilih file Excel/CSV, atau salin tabel dari Excel lalu tempel di bawah. <strong>Baris pertama harus judul kolom.</strong> Kolom yang dikenali: <em>Tanggal, Kode (saham), Lot, DPS, Bruto, Pajak, Neto/Diterima, Broker, Jenis, Catatan</em>. Minimal: Tanggal, Kode, dan salah satu dari Neto atau (Lot + DPS).</p>
+      <div class="field"><label for="rdimp-file">File Excel / CSV</label><input id="rdimp-file" type="file" accept=".xlsx,.xls,.csv,.tsv,.txt" /></div>
+      <div class="field" style="margin-top:8px;"><label for="rdimp-text">atau tempel di sini</label><textarea id="rdimp-text" rows="6" placeholder="Tanggal&#9;Kode&#9;Lot&#9;DPS&#9;Neto&#9;Broker" style="width:100%;font-family:monospace;font-size:12px;"></textarea></div>
+      <div class="field" style="margin-top:8px;"><label for="rdimp-broker">Broker bawaan (bila tidak ada kolom Broker)</label><input id="rdimp-broker" type="text" list="mp-broker-list" maxlength="40" placeholder="Stockbit" /></div>
+      <div id="rdimp-preview" class="mp-info-note" style="display:none;margin-top:10px;"></div>
+    </div>
+    <div class="modal-foot"><button type="button" class="btn" data-close-modal="modal-rdimp">Batal</button><button type="button" class="btn" id="rdimp-parse-btn">Periksa</button><button type="button" class="btn btn-primary" id="rdimp-save-btn" disabled>Impor</button></div>
+  </div>
+</div>
+
 <div class="modal-backdrop" id="modal-rdiv">
   <div class="modal narrow">
     <div class="modal-head"><h3 id="rdiv-modal-title">Catat Dividen Cair</h3><button type="button" class="modal-close" data-close-modal="modal-rdiv">&times;</button></div>
@@ -7804,7 +7819,7 @@
 
   /* ---------- v3.1 Mode privasi (ikon mata) ---------- */
   var PV_KEY = 'valuasipro_privacy_v1';
-  var PV_SCOPE = '#panel-dashboard, #panel-portfolio, #panel-bonds, #panel-assets, #panel-porto-dividend, #toast-container, #modal-stock';
+  var PV_SCOPE = '#panel-dashboard, #panel-portfolio, #panel-bonds, #panel-assets, #panel-porto-dividend, #toast-container, #modal-stock, #modal-rdimp';
   var PV_RE = /[+\-\u2212\u2013]?\s?Rp\.?\s?[\d.,]+(?:\s?(?:jt|rb|juta|ribu|miliar)\b)?|[+\-\u2212\u2013]\s?\d[\d.,]*\s?%|\b\d[\d.]*\s?lot\b|\(\d[\d.]*\)|\b\d[\d.,]*\s?(?:rb|jt)\b/gi;
   var pvObserver = null, pvBusy = false;
 
@@ -8138,6 +8153,164 @@
       b.addEventListener('click', function () { state.growthMode = b.getAttribute('data-m'); renderGrowth(); });
     });
     window.addEventListener('resize', function () { if (state.activeTab === 'portfolio') renderGrowth(); });
+  }
+
+  /* ---------- v3.4 Impor riwayat dividen dari Excel ---------- */
+  var rdimpRows = [];
+  function rdNum(v) {
+    if (typeof v === 'number') return v;
+    var t = String(v == null ? '' : v).replace(/[^0-9,.\-]/g, '');
+    if (!t) return NaN;
+    var lc = t.lastIndexOf(','), ld = t.lastIndexOf('.');
+    if (lc >= 0 && ld >= 0) t = (lc > ld) ? t.replace(/\./g, '').replace(',', '.') : t.replace(/,/g, '');
+    else if (lc >= 0) t = (t.split(',').length > 2 || /,\d{3}$/.test(t)) ? t.replace(/,/g, '') : t.replace(',', '.');
+    else if (ld >= 0 && (t.split('.').length > 2 || /\.\d{3}$/.test(t))) t = t.replace(/\./g, '');
+    return parseFloat(t);
+  }
+  function rdDate(v) {
+    if (v == null || v === '') return '';
+    if (v instanceof Date) return v.getFullYear() + '-' + pad2(v.getMonth() + 1) + '-' + pad2(v.getDate());
+    if (typeof v === 'number' && v > 20000 && v < 80000) { var d0 = new Date(Math.round((v - 25569) * 86400000)); return d0.getUTCFullYear() + '-' + pad2(d0.getUTCMonth() + 1) + '-' + pad2(d0.getUTCDate()); }
+    var t = String(v).trim(), m;
+    if ((m = t.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/))) return m[1] + '-' + pad2(+m[2]) + '-' + pad2(+m[3]);
+    if ((m = t.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{2,4})/))) { var yy = m[3].length === 2 ? '20' + m[3] : m[3]; return yy + '-' + pad2(+m[2]) + '-' + pad2(+m[1]); }
+    var mon = { jan: 1, feb: 2, mar: 3, apr: 4, mei: 5, may: 5, jun: 6, jul: 7, agu: 8, aug: 8, ags: 8, sep: 9, okt: 10, oct: 10, nov: 11, des: 12, dec: 12 };
+    if ((m = t.match(/^(\d{1,2})\s+([A-Za-z]{3})[a-z]*\.?\s+(\d{4})/)) && mon[m[2].toLowerCase()]) return m[3] + '-' + pad2(mon[m[2].toLowerCase()]) + '-' + pad2(+m[1]);
+    return '';
+  }
+  function rdParseText(txt) {
+    var lines = String(txt || '').split(/\r?\n/).filter(function (l) { return l.trim(); });
+    if (!lines.length) return [];
+    var first = lines[0], del = '\t';
+    if (first.indexOf('\t') < 0) del = (first.split(';').length > first.split(',').length) ? ';' : ',';
+    return lines.map(function (l) {
+      var out = [], cur = '', q = false;
+      for (var i = 0; i < l.length; i++) {
+        var ch = l[i];
+        if (ch === '"') { if (q && l[i + 1] === '"') { cur += '"'; i++; } else q = !q; }
+        else if (ch === del && !q) { out.push(cur); cur = ''; }
+        else cur += ch;
+      }
+      out.push(cur); return out;
+    });
+  }
+  function rdBuild(grid) {
+    if (!grid.length) return { err: 'Data kosong.' };
+    var H = grid[0].map(function (h) { return String(h == null ? '' : h).toLowerCase().replace(/[^a-z]/g, ''); });
+    var find = function (names) { for (var i = 0; i < H.length; i++) { for (var j = 0; j < names.length; j++) { if (H[i] === names[j]) return i; } } for (var i2 = 0; i2 < H.length; i2++) { for (var j2 = 0; j2 < names.length; j2++) { if (H[i2] && H[i2].indexOf(names[j2]) >= 0) return i2; } } return -1; };
+    var c = {
+      date: find(['tanggal', 'tgl', 'date', 'paymentdate', 'cair']), tk: find(['kode', 'saham', 'ticker', 'emiten', 'code']),
+      lots: find(['lot', 'jumlahlot']), dps: find(['dps', 'dividenpersaham', 'perlembar', 'dividenlembar']),
+      gross: find(['bruto', 'gross', 'kotor']), tax: find(['pajak', 'tax']),
+      net: find(['neto', 'netto', 'net', 'diterima', 'bersih', 'jumlah', 'total', 'nominal', 'dividen']),
+      broker: find(['broker', 'akun', 'sekuritas', 'rekening']), type: find(['jenis', 'tipe', 'type']), notes: find(['catatan', 'keterangan', 'notes', 'note'])
+    };
+    if (c.date < 0 || c.tk < 0) return { err: 'Kolom "Tanggal" dan "Kode saham" tidak ditemukan di baris pertama.' };
+    if (c.net < 0 && (c.lots < 0 || c.dps < 0) && c.gross < 0) return { err: 'Perlu kolom Neto/Diterima, atau Lot + DPS.' };
+    if (c.net === c.dps) c.net = -1;
+    var defB = normalizeBroker($('rdimp-broker').value || 'Utama');
+    var rows = [], bad = 0;
+    for (var r = 1; r < grid.length; r++) {
+      var row = grid[r], g = function (k) { return c[k] >= 0 ? row[c[k]] : undefined; };
+      var date = rdDate(g('date')), tk = normalizeTicker(String(g('tk') || '').replace(/\.JK$/i, ''));
+      if (!date || !tk) { if (row.join('').trim()) bad++; continue; }
+      var lots = rdNum(g('lots')), dps = rdNum(g('dps')), gross = rdNum(g('gross')), tax = rdNum(g('tax')), net = rdNum(g('net'));
+      var hold = findHolding(tk, g('broker') || defB);
+      if (!(lots > 0) && hold) lots = hold.lots;
+      var netManual = false;
+      if (net > 0) netManual = true;
+      else if (gross > 0) net = gross - (tax > 0 ? tax : gross * 0.1);
+      else if (lots > 0 && dps > 0) net = lots * 100 * dps * 0.9;
+      if (!(net > 0)) { bad++; continue; }
+      if (!(gross > 0)) gross = (lots > 0 && dps > 0) ? lots * 100 * dps : Math.round(net / 0.9);
+      if (!(tax >= 0)) tax = Math.max(0, gross - net);
+      if (!(dps > 0) && lots > 0) dps = Math.round(gross / (lots * 100) * 100) / 100;
+      var typ = String(g('type') || '').trim();
+      rows.push({
+        id: newId('rdv'), date: date, ticker: tk, broker: normalizeBroker(g('broker') || defB), lots: lots > 0 ? lots : 0, dps: dps > 0 ? dps : 0,
+        taxRate: gross > 0 ? Math.round(tax / gross * 100) : 10, gross: Math.round(gross), tax: Math.round(tax), net: Math.round(net), netManual: netManual,
+        type: /interim/i.test(typ) ? 'Interim' : (/final/i.test(typ) ? 'Final' : (typ ? 'Lainnya' : 'Final')),
+        notes: String(g('notes') || '').trim(), updatedAt: new Date().toISOString()
+      });
+    }
+    var have = {};
+    (state.dividendReceipts || []).forEach(function (x) { have[x.date + '|' + x.ticker + '|' + brokerKey(x.broker) + '|' + Math.round(x.net)] = 1; });
+    var fresh = [], dup = 0;
+    rows.forEach(function (x) { var k = x.date + '|' + x.ticker + '|' + brokerKey(x.broker) + '|' + x.net; if (have[k]) dup++; else { have[k] = 1; fresh.push(x); } });
+    return { rows: fresh, dup: dup, bad: bad };
+  }
+  function rdimpParse(grid) {
+    var res = rdBuild(grid), pv = $('rdimp-preview');
+    pv.style.display = 'block'; rdimpRows = [];
+    if (res.err) { pv.innerHTML = '<strong style="color:#b91c1c;">' + escapeHtml(res.err) + '</strong>'; $('rdimp-save-btn').disabled = true; return; }
+    rdimpRows = res.rows;
+    var tot = sumBy(res.rows, function (x) { return x.net; });
+    pv.innerHTML = '<strong>' + res.rows.length + '</strong> baris siap diimpor (total neto ' + fmtRupiah(tot) + ').' +
+      (res.dup ? '<br/>' + res.dup + ' baris dilewati karena sudah ada (tanggal, saham, broker, jumlah sama).' : '') +
+      (res.bad ? '<br/>' + res.bad + ' baris dilewati karena tanggal/kode/jumlah tidak terbaca.' : '') +
+      (res.rows.length ? '<br/><span class="muted">Contoh: ' + res.rows.slice(0, 3).map(function (x) { return escapeHtml(x.date + ' ' + x.ticker + ' ' + fmtRupiah(x.net)); }).join(' &middot; ') + '</span>' : '');
+    $('rdimp-save-btn').disabled = !res.rows.length;
+  }
+  function rdimpSave() {
+    if (!rdimpRows.length) return;
+    var items = rdimpRows.slice();
+    state.dividendReceipts = (state.dividendReceipts || []).concat(items);
+    lsSet(STORAGE_KEYS.DIV_RECEIPTS, state.dividendReceipts);
+    if (IS_GAS) {
+      var chunks = [];
+      for (var i = 0; i < items.length; i += 80) chunks.push(items.slice(i, i + 80));
+      chunks.forEach(function (ch) {
+        var perItem = function () { ch.forEach(function (it) { try { google.script.run.withFailureHandler(function () {}).saveDividendReceipt(it); } catch (e) {} }); };
+        try {
+          var run = google.script.run.withFailureHandler(function () { showToast('Backend belum mendukung impor massal; menyimpan satu per satu…', 'warn'); perItem(); });
+          if (typeof run.saveDividendReceiptsBulk === 'function') run.saveDividendReceiptsBulk(ch); else perItem();
+        } catch (e) { perItem(); }
+      });
+    }
+    closeModal('modal-rdimp');
+    renderRealizedDividends(); renderTotalAssets(); renderDividendSchedule();
+    showToast(items.length + ' riwayat dividen berhasil diimpor.');
+    rdimpRows = [];
+  }
+  function rdimpOpen() {
+    $('rdimp-text').value = ''; $('rdimp-file').value = ''; $('rdimp-preview').style.display = 'none';
+    $('rdimp-save-btn').disabled = true; rdimpRows = [];
+    $('rdimp-broker').value = (state.rdivBroker && state.rdivBroker !== 'ALL') ? state.rdivBroker : (getPortfolioBrokers()[0] || '');
+    openModal('modal-rdimp');
+  }
+  function loadSheetJs(cb) {
+    if (window.XLSX) return cb();
+    var sc = document.createElement('script');
+    sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+    sc.onload = cb;
+    sc.onerror = function () { showToast('Pustaka Excel gagal dimuat. Simpan file sebagai CSV, atau salin-tempel tabelnya.', 'warn'); };
+    document.head.appendChild(sc);
+  }
+  function initRdimp() {
+    ['rdiv-import-btn', 'rdiv-empty-import-btn'].forEach(function (id) { if ($(id)) $(id).addEventListener('click', rdimpOpen); });
+    $('rdimp-parse-btn').addEventListener('click', function () { rdimpParse(rdParseText($('rdimp-text').value)); });
+    $('rdimp-text').addEventListener('paste', function () { setTimeout(function () { rdimpParse(rdParseText($('rdimp-text').value)); }, 50); });
+    $('rdimp-save-btn').addEventListener('click', rdimpSave);
+    $('rdimp-file').addEventListener('change', function () {
+      var f = $('rdimp-file').files[0];
+      if (!f) return;
+      var rd = new FileReader();
+      if (/\.(csv|tsv|txt)$/i.test(f.name)) {
+        rd.onload = function () { $('rdimp-text').value = String(rd.result); rdimpParse(rdParseText(rd.result)); };
+        rd.readAsText(f);
+      } else {
+        rd.onload = function () {
+          loadSheetJs(function () {
+            try {
+              var wb = window.XLSX.read(rd.result, { type: 'array', cellDates: true });
+              var ws = wb.Sheets[wb.SheetNames[0]];
+              rdimpParse(window.XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: '' }));
+            } catch (e) { showToast('File Excel tidak terbaca: ' + e.message, 'warn'); }
+          });
+        };
+        rd.readAsArrayBuffer(f);
+      }
+    });
   }
 
   /* ---------- v3.4 Kartu saham ---------- */
@@ -9784,6 +9957,7 @@
   initGrowth();
   initSell();
   initStockCard();
+  initRdimp();
   updateDerHint();
   bootstrapData();
   runCalculation();
