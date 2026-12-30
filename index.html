@@ -1918,8 +1918,8 @@
             </div>
             <div class="ctrl" style="flex:1 1 260px;">
               <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
-                <input type="checkbox" id="cap-include-cash" checked style="width:auto;" />
-                Sertakan dividen, kupon &amp; hasil jual dalam Total Hasil
+                <input type="checkbox" id="cap-include-cash" style="width:auto;" />
+                <span id="cap-include-cash-lbl">Dividen &amp; kupon yang cair saya tarik / simpan di luar aset (tambahkan ke Total Hasil)</span>
               </label>
               <div class="field-hint" id="cap-mode-note"></div>
             </div>
@@ -5682,7 +5682,7 @@
   state.rdivYear = 'ALL';
   state.rdivAuto = { lots: true, dps: true };
   state.modalMode = 'auto';
-  state.includeCash = true;
+  state.includeCash = false;
   state.bondTaxRate = 10;
   state.biAuto = { gross: true };
 
@@ -5709,14 +5709,14 @@
     if (p && typeof p === 'object') {
       if (p.modalMode === 'auto' || p.modalMode === 'manual') state.modalMode = p.modalMode;
       else state.modalMode = (state.capitalEntries.length > 0) ? 'manual' : 'auto';
-      if (typeof p.includeCash === 'boolean') state.includeCash = p.includeCash;
+      if (p.cashV === 2 && typeof p.includeCash === 'boolean') state.includeCash = p.includeCash;
       if (p.bondTaxRate === 0 || p.bondTaxRate === 10) state.bondTaxRate = p.bondTaxRate;
     } else {
       state.modalMode = (state.capitalEntries.length > 0) ? 'manual' : 'auto';
     }
   }
   function saveUiPrefs() {
-    lsSet(STORAGE_KEYS.UI_PREFS, { modalMode: state.modalMode, includeCash: state.includeCash, bondTaxRate: state.bondTaxRate });
+    lsSet(STORAGE_KEYS.UI_PREFS, { modalMode: state.modalMode, includeCash: state.includeCash, cashV: 2, bondTaxRate: state.bondTaxRate });
   }
 
   function persistSimple(lsKey, list, gasFn, item) {
@@ -6074,14 +6074,15 @@
     var rdnIncluded = useManual ? rdn : 0;
     var assets = stockValue + bondValue + rdnIncluded;
     var valueGain = assets - capital;
-    var cash = state.includeCash ? (divCash + bondCash + sellCash) : 0;
+    var cashApplied = useManual ? !!state.includeCash : true;
+    var cash = cashApplied ? (divCash + bondCash + sellCash) : 0;
     var totalReturn = valueGain + cash;
     return {
       stockValue: stockValue, stockCost: stockCost, bondValue: bondValue, bondCost: bondCost, bondsNoValue: bondsNoValue,
       deposits: deposits, withdrawals: withdrawals, manualCapital: manualCapital, stockCap: capBy.saham, bondCap: capBy.obligasi, otherCap: capBy.umum, autoCapital: autoCapital,
       sellRealized: sellRealized, sellOutside: sellOutside, sellCash: sellCash, sellCount: (state.sellTrades || []).length,
       useManual: useManual, capital: capital, divCash: divCash, bondCash: bondCash, assets: assets, rdn: rdn, rdnIncluded: rdnIncluded,
-      valueGain: valueGain, cash: cash, totalReturn: totalReturn,
+      valueGain: valueGain, cash: cash, cashApplied: cashApplied, totalReturn: totalReturn,
       valuePct: capital > 0 ? valueGain / capital * 100 : null,
       returnPct: capital > 0 ? totalReturn / capital * 100 : null
     };
@@ -6095,6 +6096,10 @@
       b.classList.toggle('active', b.getAttribute('data-cap-mode') === state.modalMode);
     });
     $('cap-include-cash').checked = state.includeCash;
+    $('cap-include-cash').disabled = !a.useManual;
+    $('cap-include-cash-lbl').innerHTML = a.useManual
+      ? 'Dividen &amp; kupon yang cair saya <strong>tarik / simpan di luar aset</strong> (tambahkan ke Total Hasil)'
+      : 'Mode Otomatis: dividen &amp; kupon selalu ditambahkan ke Total Hasil';
     $('cap-mode-note').textContent = a.useManual
       ? 'Modal dihitung dari total setoran dikurangi penarikan.'
       : 'Modal dihitung dari harga beli rata-rata saham dan nilai pokok obligasi.';
@@ -6110,13 +6115,13 @@
     $('cap-value-gain-sub').textContent = a.valuePct !== null ? (pctTxt(a.valuePct) + ' dari modal') : 'Isi modal untuk melihat persentase';
     $('cap-gain-box').className = 'kpi-box ' + (a.valueGain >= 0 ? 'green' : 'red');
     $('cap-div-cash').textContent = fmtRupiah(a.divCash);
-    $('cap-div-cash-sub').textContent = (state.dividendReceipts.length) + ' pencairan tercatat';
+    $('cap-div-cash-sub').textContent = (state.dividendReceipts.length) + ' pencairan tercatat' + (a.cashApplied ? '' : ' \u2022 sudah dibelikan saham lagi (termasuk di Total Aset)');
     $('cap-bond-cash').textContent = fmtRupiah(a.bondCash);
     $('cap-bond-cash-sub').textContent = (state.bondIncome.length) + ' pencairan tercatat';
     $('cap-total-return').textContent = signTxt(a.totalReturn);
     $('cap-total-return').className = 'kpi-val ' + signCls(a.totalReturn);
     $('cap-total-return-sub').textContent = (a.returnPct !== null ? (pctTxt(a.returnPct) + ' dari modal') : 'Isi modal untuk melihat persentase') +
-      (state.includeCash ? ' • termasuk dividen & kupon' : ' • tanpa dividen & kupon');
+      (a.cashApplied ? ' • termasuk dividen & kupon' : ' • dividen sudah ada di nilai aset');
     $('cap-return-box').className = 'kpi-box ' + (a.totalReturn >= 0 ? 'green' : 'red');
 
     var warns = [];
@@ -6129,7 +6134,8 @@
     if (!a.useManual && a.stockCost > 0) warns.push('Modal Otomatis memakai <strong>harga beli</strong>. Bila sebagian saham dibeli dari hasil investasi sebelumnya (reinvestasi dividen atau profit), pilih <strong>Manual</strong> lalu catat modal saham dan modal obligasi yang benar-benar Anda setor lewat <em>+ Catat Setoran / Penarikan</em> (pilih kolom <em>Untuk modal</em>).');
     if (a.useManual && a.otherCap > 0 && a.stockCap === 0 && a.bondCap === 0) warns.push('Semua setoran masih bertanda <em>Umum</em>, jadi modal saham dan obligasi di tabel masih Rp 0. Klik <strong>Edit</strong> pada catatan setoran lalu pilih <em>Untuk modal</em>: Saham atau Obligasi.');
     if (a.rdn > 0 && !a.useManual) warns.push('Saldo RDN ' + fmtCompactRupiah(a.rdn) + ' belum dihitung karena sumber modal Otomatis hanya menghitung harga beli. Pakai <strong>Manual</strong> (catat setoran modal) agar saldo RDN ikut dihitung.');
-    if (a.rdnIncluded > 0 && state.includeCash && (a.divCash + a.bondCash) > 0) warns.push('Saldo RDN ikut dihitung sebagai aset. Jika dividen atau kupon yang sudah cair sudah masuk saldo RDN, matikan <em>Sertakan dividen &amp; kupon</em> agar tidak terhitung dua kali.');
+    if (a.useManual && a.cashApplied && (a.divCash + a.bondCash) > 0) warns.push('Dividen &amp; kupon ditambahkan ke Total Hasil. Pastikan uangnya benar-benar ditarik atau disimpan di luar aset; bila sudah dibelikan saham/obligasi lagi atau masih di saldo RDN, hilangkan centangnya agar tidak terhitung dua kali.');
+    if (a.useManual && !a.cashApplied && (a.divCash + a.bondCash) > 0) warns.push('Dividen &amp; kupon dianggap <strong>sudah dibelikan aset lagi</strong>, jadi sudah termasuk di Total Aset dan tidak ditambahkan ke Total Hasil (tidak dihitung dua kali).');
     var wb = $('cap-warn');
     if (warns.length) {
       wb.innerHTML = '<strong>Catatan:</strong><ul>' + warns.map(function (w) { return '<li>' + w + '</li>'; }).join('') + '</ul>';
@@ -6145,12 +6151,12 @@
         '<div class="div-bar-track"><div class="div-bar-fill" style="width:' + Math.max(0, Math.min(100, val / maxBar * 100)).toFixed(1) + '%;background:' + color + ';"></div></div></div>';
     }
     var bars = barRow('Modal', a.capital, '#64748b') + barRow('Total Aset Saat Ini', a.assets, '#0284c7');
-    if (state.includeCash) bars += barRow('Aset + Dividen &amp; Kupon Cair', a.assets + a.cash, '#059669');
+    if (a.cashApplied) bars += barRow('Aset + Dividen &amp; Kupon Cair', a.assets + a.cash, '#059669');
     $('cap-bars').innerHTML = bars;
 
     function classRow(name, cost, value, cash) {
       var gain = value - cost;
-      var tot = gain + (state.includeCash ? cash : 0);
+      var tot = gain + (a.cashApplied ? cash : 0);
       return { name: name, cost: cost, value: value, gain: gain, gainPct: cost > 0 ? gain / cost * 100 : null, cash: cash, tot: tot, totPct: cost > 0 ? tot / cost * 100 : null };
     }
     var man = a.useManual;
@@ -7391,17 +7397,18 @@
     var invested = a.stockValue + a.bondValue;
     var cost = a.stockCost + a.bondCost;
     var total = invested + a.rdn;
-    var floating = invested - cost;
-    var realized = a.divCash + a.bondCash;
+    var floating = a.valueGain;
+    var realized = a.cash;
+    cost = a.capital;
     var curYear = String(new Date().getFullYear());
     var rcvYtd = sumBy((state.dividendReceipts || []).filter(function (r) { return yearOf(r.date) === curYear; }), function (r) { return r.net; }) +
       sumBy((state.bondIncome || []).filter(function (r) { return yearOf(r.date) === curYear; }), function (r) { return r.net; });
     var passiveYr = pf.totalNet + bondNetYr;
     return {
       a: a, pf: pf, invested: invested, cost: cost, total: total, floating: floating, realized: realized,
-      totalReturn: floating + realized, bondNetYr: bondNetYr, divNetYr: pf.totalNet, passiveYr: passiveYr,
+      totalReturn: a.totalReturn, bondNetYr: bondNetYr, divNetYr: pf.totalNet, passiveYr: passiveYr,
       yld: invested > 0 ? passiveYr / invested * 100 : 0,
-      yoc: cost > 0 ? passiveYr / cost * 100 : 0,
+      yoc: (a.stockCost + a.bondCost) > 0 ? passiveYr / (a.stockCost + a.bondCost) * 100 : 0,
       rcvYtd: rcvYtd
     };
   }
@@ -7586,10 +7593,10 @@
       return '<div class="dbar"><div class="dbar-top"><span>' + lbl + '</span><b class="' + (valCls || '') + '">' + val + '</b></div><div class="dprog slim"><div class="dprog-fill ' + cls + '" style="width:' + Math.max(0, Math.min(100, w)).toFixed(1) + '%"></div></div></div>';
     }
     $('dash-return-bars').innerHTML =
-      bar('Modal pokok aktif', fmtCompactRupiah(d.cost), d.cost / denom * 100, 'slate', '') +
+      bar(d.a.useManual ? 'Modal disetor' : 'Modal pokok aktif', fmtCompactRupiah(d.cost), d.cost / denom * 100, 'slate', '') +
       bar('Floating capital gain', signTxt(d.floating), posFloat / denom * 100, d.floating < 0 ? 'red' : 'teal', d.floating < 0 ? 'neg' : 'pos') +
-      bar('Panen dividen &amp; kupon', '+' + fmtRupiah(d.realized), d.realized / denom * 100, 'amber', 'amber');
-    $('dash-return-note').textContent = 'Return = selisih nilai aset terhadap harga beli + dividen dan kupon yang sudah cair. Saldo RDN tidak dihitung.';
+      bar(d.a.cashApplied ? 'Panen dividen, kupon &amp; hasil jual' : 'Dividen &amp; kupon (sudah dibelikan lagi)', d.a.cashApplied ? '+' + fmtRupiah(d.realized) : 'sudah di aset', d.realized / denom * 100, 'amber', 'amber');
+    $('dash-return-note').textContent = d.a.useManual ? ('Return = nilai aset (termasuk saldo RDN) dikurangi modal yang Anda setor' + (d.a.cashApplied ? ', ditambah dividen/kupon yang ditarik.' : '. Dividen yang dibelikan saham lagi sudah ada di nilai aset.')) : 'Return = selisih nilai aset terhadap harga beli + dividen, kupon dan hasil jual yang sudah cair. Saldo RDN tidak dihitung.';
 
     // Target dividen
     var target = Number(getSetting('divTarget', 0)) || 0;
